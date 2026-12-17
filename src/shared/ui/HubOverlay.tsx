@@ -30,9 +30,7 @@ export const HubOverlay: React.FC<HubOverlayProps> = ({
       <div className="w-full max-w-2xl flex flex-col gap-6 pb-8">
         {/* Product Header with Live Pixel Mascot */}
         <section className="flex items-center gap-4">
-          <div className="shrink-0 p-3 rounded-xl bg-[#1D1B18] border border-[#EFE9DE]/10">
-            <DidaPortrait state="run" pixelSize={3} />
-          </div>
+          <DidaPortrait state="run" pixelSize={3} />
 
           <div className="min-w-0">
             <h1 className="text-xl sm:text-2xl font-medium tracking-tight text-[#EFE9DE]">

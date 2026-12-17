@@ -33,12 +33,10 @@ export const EndOverlay: React.FC<EndOverlayProps> = ({
     >
       <div className="w-full max-w-sm max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-xl bg-[#1D1B18] border border-[#EFE9DE]/12 p-4 sm:p-6">
         <div className="flex items-center gap-3 sm:gap-4 mb-4 sm:mb-5">
-          <div className="shrink-0 p-2 rounded-lg bg-[#161513] border border-[#EFE9DE]/10">
-            <DidaPortrait
-              state={result.isNewHighScore ? 'jump' : 'hurt'}
-              pixelSize={2}
-            />
-          </div>
+          <DidaPortrait
+            state={result.isNewHighScore ? 'jump' : 'hurt'}
+            pixelSize={2}
+          />
 
           <div className="min-w-0">
             {result.badgeText || result.isNewHighScore ? (

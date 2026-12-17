@@ -7,10 +7,10 @@ import { kafalRunnerModule } from './kafal-runner';
 
 export const GAME_REGISTRY: GameModule[] = [
   kafalRunnerModule,
+  bhagDidaModule,
   auliDownhillModule,
   ghughutiAscentModule,
   aipanBreakerModule,
-  bhagDidaModule,
 ];
 
 export function getGameById(id: string): GameModule | undefined {
