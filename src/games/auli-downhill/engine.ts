@@ -13,7 +13,6 @@ import {
   DIDA_HITBOX,
   DIDA_WIDTH,
   DIDA_Y_LANDSCAPE,
-  DIDA_Y_PORTRAIT,
   DRAG_FOLLOW_GAIN,
   GATE_BONUS_SCORE,
   KAFAL_SCORE,
@@ -25,7 +24,6 @@ import {
   MAX_STEER_VX,
   METERS_PER_PIXEL,
   MILESTONE_METERS,
-  PORTRAIT_LOGICAL_HEIGHT,
   RAMP_AIR_DURATION_SEC,
   RAMP_FLIP_SCORE,
   RAMP_PEAK_HEIGHT,
@@ -82,6 +80,7 @@ export class AuliDownhillEngine implements GameSessionController {
   private chaiTimer = 0;
   private hurtTimer = 0;
   private shakeTimer = 0;
+  private resizeObserver: ResizeObserver | null = null;
 
   // World & progression
   private speed = BASE_SPEED;
@@ -130,7 +129,7 @@ export class AuliDownhillEngine implements GameSessionController {
     this.bestScore = initialBestScore;
 
     this.canvas.width = LOGICAL_WIDTH;
-    this.syncViewportSize();
+    this.syncViewportSize(false);
     this.initSnowFlakes();
     this.ctx.imageSmoothingEnabled = false;
 
@@ -140,26 +139,50 @@ export class AuliDownhillEngine implements GameSessionController {
   }
 
   private getTargetLogicalHeight(): number {
-    if (typeof window === 'undefined') return LOGICAL_HEIGHT;
-    const isMobilePortrait =
-      window.innerWidth < 640 && window.innerHeight > window.innerWidth;
-    return isMobilePortrait ? PORTRAIT_LOGICAL_HEIGHT : LOGICAL_HEIGHT;
+    const target = this.canvas.parentElement ?? this.canvas;
+    const rect = target.getBoundingClientRect();
+    if (rect.width > 0 && rect.height > 0) {
+      const aspect = rect.height / rect.width;
+      return Math.max(200, Math.min(920, Math.round(LOGICAL_WIDTH * aspect)));
+    }
+    return LOGICAL_HEIGHT;
   }
 
-  private syncViewportSize(): void {
+  private syncViewportSize(shiftEntities = true): void {
+    const prevHeight = this.logicalHeight;
     const nextHeight = this.getTargetLogicalHeight();
+    const nextDidaY = Math.round(clamp(nextHeight * 0.25, 48, 210));
+    const deltaY = nextDidaY - this.didaY;
+
     this.logicalHeight = nextHeight;
-    this.didaY =
-      nextHeight === PORTRAIT_LOGICAL_HEIGHT ? DIDA_Y_PORTRAIT : DIDA_Y_LANDSCAPE;
+    this.didaY = nextDidaY;
 
     if (this.canvas.height !== nextHeight) {
       this.canvas.height = nextHeight;
       this.ctx.imageSmoothingEnabled = false;
     }
+
+    if (shiftEntities && deltaY !== 0) {
+      for (const tr of this.tracks) tr.y += deltaY;
+      for (const t of this.trees) t.y += deltaY;
+      for (const b of this.boulders) b.y += deltaY;
+      for (const g of this.gates) g.y += deltaY;
+      for (const r of this.ramps) r.y += deltaY;
+      for (const c of this.collectibles) c.y += deltaY;
+      for (const p of this.particles) p.y += deltaY;
+      for (const ft of this.floatingTexts) ft.y += deltaY;
+      if (this.leopard.active) this.leopard.y += deltaY;
+    }
+
+    if (Math.abs(nextHeight - prevHeight) > 20 && this.snowFlakes.length > 0) {
+      for (const flake of this.snowFlakes) {
+        flake.y = Math.random() * nextHeight;
+      }
+    }
   }
 
   private onResize = (): void => {
-    this.syncViewportSize();
+    this.syncViewportSize(true);
   };
 
   private initSnowFlakes(): void {
@@ -211,6 +234,14 @@ export class AuliDownhillEngine implements GameSessionController {
     window.addEventListener('pointerup', this.onPointerUp);
     window.addEventListener('pointercancel', this.onPointerUp);
     window.addEventListener('resize', this.onResize);
+
+    if (typeof ResizeObserver !== 'undefined') {
+      const target = this.canvas.parentElement ?? this.canvas;
+      this.resizeObserver = new ResizeObserver(() => {
+        this.syncViewportSize(true);
+      });
+      this.resizeObserver.observe(target);
+    }
   }
 
   private unbindInputListeners(): void {
@@ -219,6 +250,8 @@ export class AuliDownhillEngine implements GameSessionController {
     window.removeEventListener('pointerup', this.onPointerUp);
     window.removeEventListener('pointercancel', this.onPointerUp);
     window.removeEventListener('resize', this.onResize);
+    this.resizeObserver?.disconnect();
+    this.resizeObserver = null;
   }
 
   public handleKeyDown = (e: KeyboardEvent): void => {
@@ -286,7 +319,7 @@ export class AuliDownhillEngine implements GameSessionController {
   }
 
   private resetWorld(): void {
-    this.syncViewportSize();
+    this.syncViewportSize(false);
     this.didaX = LOGICAL_WIDTH / 2 - DIDA_WIDTH / 2;
     this.steerVx = 0;
     this.pointerTargetX = null;

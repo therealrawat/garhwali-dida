@@ -40,16 +40,15 @@ export const GameShell: React.FC<GameShellProps> = ({
 
   return (
     <div
-      className="relative flex flex-col h-[100dvh] w-full overflow-hidden bg-[#161513] text-[#EFE9DE]"
+      className="relative flex flex-col h-[100dvh] w-full overflow-hidden bg-[#161513] text-[#EFE9DE] pb-[env(safe-area-inset-bottom)]"
       style={{
         paddingTop: 'env(safe-area-inset-top)',
-        paddingBottom: 'env(safe-area-inset-bottom)',
         paddingLeft: 'env(safe-area-inset-left)',
         paddingRight: 'env(safe-area-inset-right)',
       }}
     >
       {/* Top Bar */}
-      <header className="shrink-0 z-20 h-14 px-4 flex items-center justify-between gap-4 bg-[#12110F] border-b border-[#EFE9DE]/10">
+      <header className="shrink-0 z-20 h-12 sm:h-14 px-3 sm:px-4 flex items-center justify-between gap-3 sm:gap-4 bg-[#12110F] border-b border-[#EFE9DE]/10">
         <div className="flex items-center gap-3 min-w-0">
           {isInGame ? (
             <button
@@ -147,7 +146,7 @@ export const GameShell: React.FC<GameShellProps> = ({
       </header>
 
       {/* Main Viewport */}
-      <main className="relative flex-1 min-h-0 flex items-center justify-center overflow-hidden">
+      <main className="relative flex-1 min-h-0 w-full flex flex-col items-center justify-center overflow-hidden">
         {children}
 
         {/* Pause Modal */}

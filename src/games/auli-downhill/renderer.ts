@@ -63,7 +63,7 @@ export function renderAuliDownhill(
   drawSlopeContours(ctx, scrollDistancePx, logicalHeight);
 
   // 3. Start Prayer Flags Banner (scrolls upward away from start)
-  const startBannerY = 18 - scrollDistancePx;
+  const startBannerY = Math.max(12, state.didaY - 30) - scrollDistancePx;
   if (startBannerY > -40) {
     drawStartPrayerFlags(ctx, startBannerY, state.timeMs);
   }
@@ -141,35 +141,41 @@ export function renderAuliDownhill(
     ctx.fillRect(Math.round(flake.x), Math.round(flake.y), flake.size, flake.size);
   }
 
-  // 12. Chai Warmth Boost Bar (compact top-left canvas indicator)
-  if (state.chaiActive) {
-    const barW = 72;
-    ctx.fillStyle = 'rgba(22, 15, 29, 0.78)';
-    ctx.fillRect(14, 10, barW + 4, 10);
-    ctx.fillStyle = '#F4B41A';
-    ctx.fillRect(16, 12, Math.max(2, Math.round(barW * state.chaiRatio)), 6);
-    ctx.font = 'bold 7px "Press Start 2P", monospace';
-    ctx.fillStyle = '#160F1D';
-    ctx.fillText('CHAI BOOST', 16, 29);
-  }
-
-  // 13. Snow Leopard Warning Tag if active
-  if (state.leopard.active) {
-    const flash = Math.floor(state.timeMs / 240) % 2 === 0;
-    ctx.font = 'bold 7px "Press Start 2P", monospace';
-    ctx.fillStyle = flash ? '#9E2A2B' : '#4B5568';
-    ctx.textAlign = 'right';
-    ctx.fillText('SNOW LEOPARD', LOGICAL_WIDTH - 14, 19);
-    ctx.textAlign = 'left';
-  }
-
-  // 14. Floating Popups
+  // 12. Floating Popups
   for (const ft of state.floatingTexts) {
     ctx.font = 'bold 8px "Press Start 2P", monospace';
     ctx.fillStyle = '#160F1D';
     ctx.fillText(ft.text, Math.round(ft.x) + 1, Math.round(ft.y) + 1);
     ctx.fillStyle = ft.color;
     ctx.fillText(ft.text, Math.round(ft.x), Math.round(ft.y));
+  }
+
+  // 13. HUD Layer (drawn last after all world entities, berries, and snow)
+  if (state.chaiActive) {
+    const barW = 76;
+    ctx.fillStyle = 'rgba(22, 21, 19, 0.86)';
+    ctx.fillRect(10, 8, barW + 10, 23);
+    ctx.strokeStyle = '#F4B41A';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(10.5, 8.5, barW + 9, 22);
+
+    ctx.font = 'bold 7px "Press Start 2P", monospace';
+    ctx.fillStyle = '#EFE9DE';
+    ctx.fillText('CHAI BOOST', 15, 19);
+
+    ctx.fillStyle = '#272420';
+    ctx.fillRect(15, 22, barW, 5);
+    ctx.fillStyle = '#F4B41A';
+    ctx.fillRect(15, 22, Math.max(2, Math.round(barW * state.chaiRatio)), 5);
+  }
+
+  if (state.leopard.active) {
+    const flash = Math.floor(state.timeMs / 240) % 2 === 0;
+    ctx.font = 'bold 7px "Press Start 2P", monospace';
+    ctx.fillStyle = flash ? '#9E2A2B' : '#4B5568';
+    ctx.textAlign = 'right';
+    ctx.fillText('SNOW LEOPARD', LOGICAL_WIDTH - 12, 19);
+    ctx.textAlign = 'left';
   }
 
   // 15. Idle Ready Prompt

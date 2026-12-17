@@ -101,9 +101,9 @@ export function renderKafalRunner(
   const sky = getSkyForDistance(state.distanceMeters);
   const { groundY, logicalHeight } = state;
 
-  // 1. Banded 16-bit Himalayan Sky
-  const skyTopEnd = Math.max(48, groundY - 128);
-  const skyMidEnd = Math.max(skyTopEnd + 40, groundY - 72);
+  // 1. Banded 16-bit Himalayan Sky (proportional to groundY for tall mobile portrait)
+  const skyTopEnd = Math.max(48, Math.round(groundY * 0.38));
+  const skyMidEnd = Math.max(skyTopEnd + 40, Math.round(groundY * 0.68));
   ctx.fillStyle = sky.top;
   ctx.fillRect(0, 0, LOGICAL_WIDTH, skyTopEnd);
   ctx.fillStyle = sky.mid;
@@ -114,17 +114,18 @@ export function renderKafalRunner(
   // Stars at dawn/dusk/night
   if (sky.starAlpha > 0) {
     ctx.fillStyle = `rgba(255, 246, 229, ${sky.starAlpha})`;
-    const starCeiling = Math.max(60, skyTopEnd + 16);
-    for (let i = 0; i < 24; i++) {
+    const starCeiling = Math.max(60, skyMidEnd - 12);
+    const starCount = logicalHeight > 360 ? 36 : 24;
+    for (let i = 0; i < starCount; i++) {
       const sx = (i * 53 + 17) % LOGICAL_WIDTH;
-      const sy = (i * 29 + 11) % starCeiling;
+      const sy = (i * 37 + 11) % starCeiling;
       const twinkle = (Math.floor(state.timeMs / 450) + i) % 4 === 0 ? 2 : 1;
       ctx.fillRect(sx, sy, twinkle, twinkle);
     }
   }
 
   // Sun / Moon Disc
-  const sunY = Math.round(logicalHeight * 0.11);
+  const sunY = Math.round(groundY * 0.14);
   ctx.fillStyle = sky.sun;
   ctx.fillRect(306, sunY, 24, 24);
   ctx.fillStyle = 'rgba(255, 255, 255, 0.25)';
@@ -134,7 +135,7 @@ export function renderKafalRunner(
   drawHimalayanPeaks(ctx, state.scrollDistancePx * 0.08, groundY, logicalHeight);
 
   // 3. Drifting Pixel Clouds
-  drawClouds(ctx, state.scrollDistancePx * 0.14, logicalHeight);
+  drawClouds(ctx, state.scrollDistancePx * 0.14, groundY);
 
   // 4. Parallax Layer 2: Deodar Pine Ridges + Distant Jhula Pul
   drawPineRidge(ctx, state.scrollDistancePx * 0.24, groundY);
@@ -189,7 +190,7 @@ export function renderKafalRunner(
   // 12. Idle Ready Banner
   if (state.isIdlePrompt) {
     const pulse = Math.floor(state.timeMs / 420) % 2 === 0;
-    const bannerY = Math.round(groundY * 0.38);
+    const bannerY = Math.round(groundY * 0.44);
     ctx.fillStyle = 'rgba(20, 14, 31, 0.72)';
     ctx.fillRect(62, bannerY, LOGICAL_WIDTH - 124, 54);
     ctx.strokeStyle = '#F4B41A';
@@ -222,19 +223,24 @@ function drawHimalayanPeaks(
   const extraSky = Math.max(0, logicalHeight - 240);
 
   for (let start = -shift; start < LOGICAL_WIDTH + tileW; start += tileW) {
-    // Back blue-grey range
     const peaks = [
-      { cx: start + 48, peakY: baseY - 94 - Math.round(extraSky * 0.45), halfW: 66 + Math.round(extraSky * 0.15) },
-      { cx: start + 136, peakY: baseY - 106 - Math.round(extraSky * 0.55), halfW: 78 + Math.round(extraSky * 0.15) },
+      {
+        cx: start + 48,
+        peakY: baseY - 94 - Math.round(extraSky * 0.42),
+        halfW: 66 + Math.round(extraSky * 0.14),
+      },
+      {
+        cx: start + 136,
+        peakY: baseY - 108 - Math.round(extraSky * 0.52),
+        halfW: 78 + Math.round(extraSky * 0.16),
+      },
     ];
     for (const pk of peaks) {
       for (let y = pk.peakY; y < baseY; y += 3) {
         const progress = (y - pk.peakY) / (baseY - pk.peakY);
         const w = Math.max(4, Math.floor(progress * pk.halfW));
-        // Left sunlit snow face
         ctx.fillStyle = progress < 0.42 ? DIDA_THEME.himalayaSnow : '#7189B0';
         ctx.fillRect(pk.cx - w, y, w, 3);
-        // Right shaded ridge
         ctx.fillStyle = progress < 0.36 ? DIDA_THEME.himalayaShade : '#4C628A';
         ctx.fillRect(pk.cx, y, w, 3);
       }
@@ -245,12 +251,13 @@ function drawHimalayanPeaks(
 function drawClouds(
   ctx: CanvasRenderingContext2D,
   offset: number,
-  logicalHeight: number,
+  groundY: number,
 ): void {
   const tileW = 240;
   const shift = Math.floor(offset) % tileW;
-  const c1Y = Math.round(logicalHeight * 0.15);
-  const c2Y = Math.round(logicalHeight * 0.22);
+  const c1Y = Math.round(groundY * 0.16);
+  const c2Y = Math.round(groundY * 0.25);
+  const c3Y = Math.round(groundY * 0.34);
   ctx.fillStyle = 'rgba(255, 246, 229, 0.72)';
 
   for (let start = -shift; start < LOGICAL_WIDTH + tileW; start += tileW) {
@@ -258,6 +265,10 @@ function drawClouds(
     ctx.fillRect(start + 30, c1Y - 6, 20, 6);
     ctx.fillRect(start + 138, c2Y, 28, 5);
     ctx.fillRect(start + 144, c2Y - 5, 14, 5);
+    if (groundY > 250) {
+      ctx.fillRect(start + 74, c3Y, 24, 5);
+      ctx.fillRect(start + 80, c3Y - 4, 12, 4);
+    }
   }
 }
 
@@ -369,6 +380,10 @@ function drawGroundTrail(
   ctx.fillRect(0, groundY + 5, LOGICAL_WIDTH, logicalHeight - (groundY + 5));
   ctx.fillStyle = '#5B3D28';
   ctx.fillRect(0, groundY + 22, LOGICAL_WIDTH, logicalHeight - (groundY + 22));
+  if (logicalHeight - groundY > 64) {
+    ctx.fillStyle = '#432B1B';
+    ctx.fillRect(0, groundY + 52, LOGICAL_WIDTH, logicalHeight - (groundY + 52));
+  }
 
   // Scrolling cobble stones & grass tufts
   const tileW = 48;

@@ -268,16 +268,16 @@ export const App: React.FC = () => {
         />
       ) : (
         <div className="relative w-full h-full flex flex-col items-center justify-center p-2 sm:p-4 gap-2 sm:gap-3">
-          {/* Active 16-bit Stage */}
-          <div className="aipan-stage relative w-full max-w-[920px] max-h-[calc(100%-2.5rem)] max-sm:portrait:aspect-[6/5] max-sm:landscape:aspect-[16/10] sm:aspect-[16/10] rounded-lg bg-[#12110F] flex items-center justify-center overflow-hidden">
+          {/* Active 16-bit Stage: fills vertical height on mobile portrait, framed 16:10 on desktop */}
+          <div className="aipan-stage relative flex-1 min-h-0 w-full sm:flex-none sm:max-w-4xl sm:aspect-[16/10] sm:max-h-[calc(100%-2.5rem)] rounded-lg bg-[#12110F] flex items-center justify-center overflow-hidden">
             <canvas
               ref={canvasRef}
               className="w-full h-full pixelated block touch-none cursor-pointer"
             />
           </div>
 
-          {/* Quiet below-stage controls & telemetry */}
-          <div className="w-full max-w-[920px] flex items-center justify-between gap-2 text-xs text-[#857E73] px-1">
+          {/* Compact below-stage controls & telemetry */}
+          <div className="shrink-0 w-full sm:max-w-4xl flex items-center justify-between gap-2 text-xs text-[#857E73] px-1">
             <span className="truncate">{activeGame?.controlsHint}</span>
             <div className="shrink-0 flex items-center gap-3 sm:gap-4 font-mono-num text-[#ABA396]">
               <span>{hud.distance ?? 0} m</span>
