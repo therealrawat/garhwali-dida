@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://garhwali-dida.pages.dev/sitemap.xml
