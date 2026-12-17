@@ -540,7 +540,7 @@ export class KafalRunnerEngine implements GameSessionController {
       kafals: this.kafalsCollected,
       isNewHighScore,
       distance: this.distanceMeters,
-      summary: `Covered ${this.distanceMeters}m across the Himalayan ridge!`,
+      summary: `Covered ${this.distanceMeters} m along the Himalayan ridge.`,
     });
   }
 

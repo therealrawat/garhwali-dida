@@ -7,7 +7,6 @@ import {
   PlayIcon,
   SpeakerOffIcon,
   SpeakerOnIcon,
-  TrophyIcon,
 } from './PixelIcons';
 
 interface GameShellProps {
@@ -41,7 +40,7 @@ export const GameShell: React.FC<GameShellProps> = ({
 
   return (
     <div
-      className="relative flex flex-col h-[100dvh] w-full overflow-hidden bg-[#140e1f] text-[#fff6e5]"
+      className="relative flex flex-col h-[100dvh] w-full overflow-hidden bg-[#161513] text-[#EFE9DE]"
       style={{
         paddingTop: 'env(safe-area-inset-top)',
         paddingBottom: 'env(safe-area-inset-bottom)',
@@ -49,141 +48,143 @@ export const GameShell: React.FC<GameShellProps> = ({
         paddingRight: 'env(safe-area-inset-right)',
       }}
     >
-      {/* Subtle Aipan-inspired top decorative ribbon */}
-      <div className="h-1.5 w-full bg-gradient-to-r from-[#8C1C24] via-[#F4B41A] to-[#8C1C24] shrink-0" />
-
-      {/* Top HUD / Arcade Bar */}
-      <header className="shrink-0 z-20 flex items-center justify-between gap-2 px-3 py-2 bg-[#1c132b]/95 border-b-2 border-[#3b2957]">
-        <div className="flex items-center gap-2 min-w-0">
+      {/* Top Bar */}
+      <header className="shrink-0 z-20 h-14 px-4 flex items-center justify-between gap-4 bg-[#12110F] border-b border-[#EFE9DE]/10">
+        <div className="flex items-center gap-3 min-w-0">
           {isInGame ? (
             <button
               type="button"
               onClick={onBackToHub}
-              className="pixel-btn flex items-center gap-1.5 px-2.5 py-1.5 bg-[#2d1f45] hover:bg-[#3c2a5c] text-[#fff6e5] text-[10px] font-pixel"
-              title="Back to Village Hub"
-              aria-label="Back to Village Hub"
+              className="ui-control h-9 px-3 flex items-center gap-2 rounded-lg bg-[#272420] hover:bg-[#312D28] border border-[#EFE9DE]/12 text-sm font-medium text-[#EFE9DE] cursor-pointer"
+              title="Back to village hub"
+              aria-label="Back to village hub"
             >
-              <HomeIcon className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">HUB</span>
+              <HomeIcon className="w-4 h-4 text-[#ABA396]" />
+              <span className="hidden sm:inline">Hub</span>
             </button>
           ) : (
             <div className="flex items-center gap-2 min-w-0">
-              <span className="inline-flex items-center justify-center px-2 py-1 bg-[#8C1C24] border-2 border-[#fff6e5] font-pixel text-[9px] sm:text-[10px] tracking-wider text-[#F4B41A]">
-                16-BIT
-              </span>
-              <span className="font-pixel text-[11px] sm:text-xs truncate text-[#fff6e5]">
-                GARHWALI DIDA
+              <span className="w-2 h-2 rounded-full bg-[#9E2A2B] shrink-0" aria-hidden="true" />
+              <span className="text-sm sm:text-base font-medium tracking-tight text-[#EFE9DE] truncate">
+                Garhwali Dida
               </span>
             </div>
           )}
 
-          {isInGame && gameTitle && (
-            <span className="hidden md:inline font-pixel text-[10px] text-[#F4B41A] truncate ml-1">
+          {isInGame && gameTitle ? (
+            <span className="hidden md:inline text-sm font-medium text-[#ABA396] truncate">
               {gameTitle}
             </span>
-          )}
+          ) : null}
         </div>
 
-        {/* Center Live HUD stats when playing */}
+        {/* Center Live HUD or Global Kafal Basket */}
         {isInGame ? (
-          <div className="flex items-center gap-2.5 sm:gap-4 font-pixel text-[10px] sm:text-xs">
-            <div className="flex flex-col items-end sm:flex-row sm:items-center sm:gap-1.5">
-              <span className="text-[8px] sm:text-[9px] text-[#b8a9d1]">SCORE</span>
-              <span className="text-[#fff6e5] tabular-nums">
-                {String(hud.score).padStart(5, '0')}
+          <div className="flex items-center gap-4 sm:gap-6 text-sm">
+            <div className="flex items-baseline gap-2">
+              <span className="text-xs text-[#857E73]">Score</span>
+              <span className="font-mono-num font-medium text-[#EFE9DE]">
+                {hud.score.toLocaleString()}
               </span>
             </div>
 
-            <div className="hidden sm:flex items-center gap-1 text-[#F4B41A]">
-              <TrophyIcon className="w-3.5 h-3.5" />
-              <span className="tabular-nums">{String(hud.bestScore).padStart(5, '0')}</span>
+            <div className="hidden sm:flex items-baseline gap-2">
+              <span className="text-xs text-[#857E73]">Best</span>
+              <span className="font-mono-num font-medium text-[#ABA396]">
+                {hud.bestScore.toLocaleString()}
+              </span>
             </div>
 
-            <div className="flex items-center gap-1 px-2 py-1 bg-[#291a3d] border border-[#563d7d]">
-              <KafalIcon className="w-3.5 h-3.5" />
-              <span className="text-[#ff8596] tabular-nums">+{hud.kafals}</span>
+            <div className="flex items-center gap-2">
+              <KafalIcon className="w-4 h-4" />
+              <span className="font-mono-num font-medium text-[#EFE9DE]">
+                +{hud.kafals.toLocaleString()}
+              </span>
             </div>
           </div>
         ) : (
-          <div className="flex items-center gap-1.5 px-2.5 py-1 bg-[#291a3d] border-2 border-[#F4B41A]/70 font-pixel text-[10px]">
+          <div className="flex items-center gap-2 text-sm">
             <KafalIcon className="w-4 h-4" />
-            <span className="text-[#F4B41A] tabular-nums">{totalKafals}</span>
-            <span className="hidden sm:inline text-[#d8cbe8] text-[9px]">KAFALS</span>
+            <span className="font-mono-num font-medium text-[#EFE9DE]">
+              {totalKafals.toLocaleString()}
+            </span>
+            <span className="hidden sm:inline text-xs text-[#857E73]">kafals</span>
           </div>
         )}
 
-        {/* Right Controls: Pause & Mute */}
+        {/* Right Controls */}
         <div className="flex items-center gap-2 shrink-0">
-          {isInGame && (gameStatus === 'playing' || gameStatus === 'paused') && (
+          {isInGame && (gameStatus === 'playing' || gameStatus === 'paused') ? (
             <button
               type="button"
               onClick={onTogglePause}
-              className="pixel-btn flex items-center justify-center p-2 bg-[#2d1f45] hover:bg-[#3c2a5c] text-[#fff6e5]"
+              className="ui-control w-9 h-9 flex items-center justify-center rounded-lg bg-[#272420] hover:bg-[#312D28] border border-[#EFE9DE]/12 text-[#EFE9DE] cursor-pointer"
               title={gameStatus === 'paused' ? 'Resume (P)' : 'Pause (P)'}
               aria-label={gameStatus === 'paused' ? 'Resume game' : 'Pause game'}
             >
               {gameStatus === 'paused' ? (
-                <PlayIcon className="w-3.5 h-3.5 text-[#72B043]" />
+                <PlayIcon className="w-4 h-4 text-[#4CC38A]" />
               ) : (
-                <PauseIcon className="w-3.5 h-3.5 text-[#F4B41A]" />
+                <PauseIcon className="w-4 h-4 text-[#ABA396]" />
               )}
             </button>
-          )}
+          ) : null}
 
           <button
             type="button"
             onClick={onToggleMute}
-            className="pixel-btn flex items-center justify-center p-2 bg-[#2d1f45] hover:bg-[#3c2a5c] text-[#fff6e5]"
-            title={muted ? 'Unmute Audio (M)' : 'Mute Audio (M)'}
+            className="ui-control w-9 h-9 flex items-center justify-center rounded-lg bg-[#272420] hover:bg-[#312D28] border border-[#EFE9DE]/12 text-[#EFE9DE] cursor-pointer"
+            title={muted ? 'Unmute audio (M)' : 'Mute audio (M)'}
             aria-label={muted ? 'Unmute audio' : 'Mute audio'}
           >
             {muted ? (
-              <SpeakerOffIcon className="w-3.5 h-3.5 text-[#ff8596]" />
+              <SpeakerOffIcon className="w-4 h-4 text-[#E5484D]" />
             ) : (
-              <SpeakerOnIcon className="w-3.5 h-3.5 text-[#72B043]" />
+              <SpeakerOnIcon className="w-4 h-4 text-[#ABA396]" />
             )}
           </button>
         </div>
       </header>
 
-      {/* Main Stage */}
+      {/* Main Viewport */}
       <main className="relative flex-1 min-h-0 flex items-center justify-center overflow-hidden">
         {children}
 
         {/* Pause Modal */}
-        {isInGame && gameStatus === 'paused' && (
-          <div className="absolute inset-0 z-30 flex items-center justify-center bg-[#0d0814]/80 backdrop-blur-[2px] p-4">
-            <div className="aipan-frame w-full max-w-xs bg-[#1f1630] p-5 text-center">
-              <p className="font-pixel text-sm text-[#F4B41A] mb-2">PAUSED</p>
-              <p className="font-retro text-xl text-[#d8cbe8] mb-5">
-                Rest a moment on the chaukhat, Dida!
+        {isInGame && gameStatus === 'paused' ? (
+          <div className="absolute inset-0 z-30 flex items-center justify-center bg-[#12110F]/85 p-4">
+            <div className="w-full max-w-xs rounded-xl bg-[#1D1B18] border border-[#EFE9DE]/12 p-6 text-center">
+              <h2 className="text-lg font-medium text-[#EFE9DE] mb-1">Paused</h2>
+              <p className="text-sm text-[#ABA396] mb-6">
+                Take a breath on the chaukhat
               </p>
+
               <div className="flex flex-col gap-3">
                 <button
                   type="button"
                   onClick={onTogglePause}
-                  className="pixel-btn w-full py-2.5 px-4 bg-[#4C8C4A] hover:bg-[#5ca35a] font-pixel text-xs text-[#fff6e5]"
+                  className="ui-control w-full h-11 px-4 rounded-lg bg-[#9E2A2B] hover:bg-[#B23334] text-sm font-medium text-[#EFE9DE] cursor-pointer"
                 >
-                  RESUME
+                  Resume
                 </button>
                 <button
                   type="button"
                   onClick={onRestart}
-                  className="pixel-btn w-full py-2.5 px-4 bg-[#8C1C24] hover:bg-[#a6232d] font-pixel text-xs text-[#fff6e5]"
+                  className="ui-control w-full h-11 px-4 rounded-lg bg-[#272420] hover:bg-[#312D28] border border-[#EFE9DE]/12 text-sm font-medium text-[#EFE9DE] cursor-pointer"
                 >
-                  RESTART RUN
+                  Restart run
                 </button>
                 <button
                   type="button"
                   onClick={onBackToHub}
-                  className="pixel-btn w-full py-2.5 px-4 bg-[#2d1f45] hover:bg-[#3c2a5c] font-pixel text-xs text-[#fff6e5]"
+                  className="ui-control w-full h-11 px-4 rounded-lg bg-transparent hover:bg-[#272420] text-sm font-medium text-[#ABA396] hover:text-[#EFE9DE] cursor-pointer"
                 >
-                  VILLAGE HUB
+                  Back to hub
                 </button>
               </div>
             </div>
           </div>
-        )}
+        ) : null}
       </main>
     </div>
   );

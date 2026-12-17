@@ -99,7 +99,6 @@ export const App: React.FC = () => {
     });
   }, []);
 
-  // Mount active game module onto the <canvas> outside React render loop
   useEffect(() => {
     if (screen !== 'game' || !activeGame || !canvasRef.current) return;
 
@@ -110,7 +109,9 @@ export const App: React.FC = () => {
       {
         onHudUpdate: (snapshot) => {
           setHud(snapshot);
-          setGameStatus((curr) => (curr === 'idle' && snapshot.score > 0 ? 'playing' : curr));
+          setGameStatus((curr) =>
+            curr === 'idle' && snapshot.score > 0 ? 'playing' : curr,
+          );
         },
         onKafalCollect: (amount) => {
           const next = addKafals(amount);
@@ -135,7 +136,6 @@ export const App: React.FC = () => {
 
     controllerRef.current = controller;
 
-    // Detect pointer tap or spacebar when starting from idle
     const canvasEl = canvasRef.current;
     const markPlayingOnPointer = () => {
       setGameStatus((prev) => (prev === 'idle' ? 'playing' : prev));
@@ -149,7 +149,6 @@ export const App: React.FC = () => {
     };
   }, [screen, activeGame]);
 
-  // Global keyboard shortcuts (game controls + pause/mute/restart)
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.code === 'KeyM') {
@@ -168,7 +167,10 @@ export const App: React.FC = () => {
         }
       }
 
-      if (e.code === 'KeyR' && (gameStatus === 'gameover' || gameStatus === 'paused')) {
+      if (
+        e.code === 'KeyR' &&
+        (gameStatus === 'gameover' || gameStatus === 'paused')
+      ) {
         e.preventDefault();
         handleRestart();
         return;
@@ -207,7 +209,6 @@ export const App: React.FC = () => {
     };
   }, [screen, gameStatus, handleToggleMute, handleTogglePause, handleRestart]);
 
-  // Auto-pause if browser tab loses visibility while playing
   useEffect(() => {
     const onVisibility = () => {
       if (document.hidden && screen === 'game' && gameStatus === 'playing') {
@@ -243,9 +244,9 @@ export const App: React.FC = () => {
           onSelectGame={handleSelectGame}
         />
       ) : (
-        <div className="relative w-full h-full flex flex-col items-center justify-center p-2 sm:p-4 gap-2.5">
-          {/* Arcade Frame around 16-bit Canvas */}
-          <div className="aipan-frame relative w-full max-w-[920px] max-h-[calc(100%-3rem)] aspect-[16/10] bg-[#0d0814] flex items-center justify-center overflow-hidden">
+        <div className="relative w-full h-full flex flex-col items-center justify-center p-4 gap-3">
+          {/* Active 16-bit Stage */}
+          <div className="aipan-stage relative w-full max-w-[920px] max-h-[calc(100%-3rem)] aspect-[16/10] rounded-lg bg-[#12110F] flex items-center justify-center overflow-hidden">
             <canvas
               ref={canvasRef}
               className="w-full h-full pixelated block touch-none cursor-pointer"
@@ -263,14 +264,12 @@ export const App: React.FC = () => {
             ) : null}
           </div>
 
-          {/* Below-canvas telemetry & controls hint */}
-          <div className="w-full max-w-[920px] flex flex-wrap items-center justify-between gap-2 px-1 text-[#b8a9d1]">
-            <span className="font-retro text-base sm:text-lg">
-              {activeGame?.controlsHint}
-            </span>
-            <div className="flex items-center gap-3 font-pixel text-[9px] text-[#F4B41A]">
-              <span>DIST {hud.distance ?? 0}m</span>
-              <span>SPD {hud.speedMultiplier ?? 1}x</span>
+          {/* Quiet below-stage controls & telemetry */}
+          <div className="w-full max-w-[920px] flex flex-wrap items-center justify-between gap-3 text-xs text-[#857E73]">
+            <span>{activeGame?.controlsHint}</span>
+            <div className="flex items-center gap-4 font-mono-num text-[#ABA396]">
+              <span>Distance {hud.distance ?? 0} m</span>
+              <span>Speed {hud.speedMultiplier ?? 1}x</span>
             </div>
           </div>
         </div>

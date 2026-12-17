@@ -11,6 +11,9 @@
     padding: 0;
     overflow: hidden;
     overscroll-behavior: none;
+    background-color: #161513;
+    color: #EFE9DE;
+    font-family: "Space Grotesk", system-ui, -apple-system, sans-serif;
     -webkit-tap-highlight-color: transparent;
     user-select: none;
     -webkit-user-select: none;
@@ -18,12 +21,17 @@
   }
 }
 
-.font-pixel {
-  font-family: "Press Start 2P", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+.font-display {
+  font-family: "Space Grotesk", system-ui, -apple-system, sans-serif;
 }
 
-.font-retro {
-  font-family: "VT323", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+.font-mono-num {
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.font-pixel {
+  font-family: "Press Start 2P", ui-monospace, monospace;
 }
 
 /* Crisp pixel-art canvas scaling */
@@ -32,39 +40,38 @@
   image-rendering: crisp-edges;
 }
 
-/* Aipan-inspired border & retro arcade bevel utilities */
-.aipan-frame {
-  border: 3px solid #fff6e5;
-  box-shadow:
-    0 0 0 3px #8c1c24,
-    0 6px 0 3px #0d0814;
+/* Signature detail: Aipan terracotta-and-cream 2px rule for the active stage */
+.aipan-stage {
+  border: 2px solid rgba(239, 233, 222, 0.85);
+  outline: 2px solid #9E2A2B;
 }
 
-.pixel-btn {
-  border: 2px solid #fff6e5;
-  box-shadow: 0 4px 0 #0d0814;
-  transition: transform 60ms steps(2), box-shadow 60ms steps(2), background-color 120ms ease;
+/* Standard interactive control transitions using one ease-out curve */
+.ui-control {
+  transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 150ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 120ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.pixel-btn:active:not(:disabled) {
-  transform: translateY(3px);
-  box-shadow: 0 1px 0 #0d0814;
+.ui-control:active:not(:disabled) {
+  transform: scale(0.98);
 }
 
-.aipan-dots {
-  background-image: radial-gradient(#fff6e5 1.5px, transparent 1.5px);
-  background-size: 10px 10px;
+.ui-control:focus-visible {
+  outline: 2px solid #EFE9DE;
+  outline-offset: 2px;
 }
 
-@keyframes floatSlow {
-  0%, 100% {
-    transform: translateY(0px);
-  }
-  50% {
-    transform: translateY(-4px);
-  }
-}
-
-.animate-float-slow {
-  animation: floatSlow 2.4s steps(4) infinite;
+.kbd-cap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px 6px;
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 11px;
+  line-height: 16px;
+  color: #EFE9DE;
+  background-color: #272420;
+  border: 1px solid rgba(239, 233, 222, 0.16);
+  border-radius: 4px;
 }

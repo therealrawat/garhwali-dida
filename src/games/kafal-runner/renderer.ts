@@ -199,8 +199,8 @@ export function renderKafalRunner(
     ctx.fillText('KAFAL RUNNER', LOGICAL_WIDTH / 2, 88);
 
     ctx.font = '8px "Press Start 2P", monospace';
-    ctx.fillStyle = pulse ? '#F4B41A' : '#FF8596';
-    ctx.fillText('TAP OR PRESS SPACE', LOGICAL_WIDTH / 2, 108);
+    ctx.fillStyle = pulse ? '#F4B41A' : '#EFE9DE';
+    ctx.fillText('TAP OR SPACE TO RUN', LOGICAL_WIDTH / 2, 108);
     ctx.textAlign = 'left';
   }
 
