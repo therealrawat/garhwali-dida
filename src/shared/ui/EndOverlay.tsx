@@ -41,9 +41,18 @@ export const EndOverlay: React.FC<EndOverlayProps> = ({
           </div>
 
           <div className="min-w-0">
-            {result.isNewHighScore ? (
-              <div className="inline-block px-2 py-0.5 mb-1 rounded bg-[#9E2A2B] text-xs font-medium text-[#EFE9DE]">
-                New high score
+            {result.badgeText || result.isNewHighScore ? (
+              <div className="flex flex-wrap items-center gap-2 mb-1">
+                {result.badgeText ? (
+                  <span className="inline-block px-2 py-0.5 rounded bg-[#272420] border border-[#9E2A2B]/70 font-mono-num text-xs font-medium text-[#EFE9DE]">
+                    {result.badgeText}
+                  </span>
+                ) : null}
+                {result.isNewHighScore ? (
+                  <span className="inline-block px-2 py-0.5 rounded bg-[#9E2A2B] text-xs font-medium text-[#EFE9DE]">
+                    New high score
+                  </span>
+                ) : null}
               </div>
             ) : null}
             <h2 className="text-base sm:text-lg font-medium text-[#EFE9DE]">

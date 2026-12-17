@@ -8,6 +8,8 @@ const DEFAULT_SAVE: SaveState = {
   totalKafals: 0,
   highScores: {},
   bestWaves: {},
+  bestDistances: {},
+  predatorEncounters: {},
   unlockedGames: ['kafal-runner'],
   muted: false,
   lastPlayedGameId: 'kafal-runner',
@@ -21,6 +23,8 @@ export function loadSaveState(): SaveState {
         ...DEFAULT_SAVE,
         highScores: {},
         bestWaves: {},
+        bestDistances: {},
+        predatorEncounters: {},
         unlockedGames: [...DEFAULT_SAVE.unlockedGames],
       };
     }
@@ -30,6 +34,8 @@ export function loadSaveState(): SaveState {
       totalKafals: typeof parsed.totalKafals === 'number' && parsed.totalKafals >= 0 ? Math.floor(parsed.totalKafals) : 0,
       highScores: parsed.highScores && typeof parsed.highScores === 'object' ? { ...parsed.highScores } : {},
       bestWaves: parsed.bestWaves && typeof parsed.bestWaves === 'object' ? { ...parsed.bestWaves } : {},
+      bestDistances: parsed.bestDistances && typeof parsed.bestDistances === 'object' ? { ...parsed.bestDistances } : {},
+      predatorEncounters: parsed.predatorEncounters && typeof parsed.predatorEncounters === 'object' ? { ...parsed.predatorEncounters } : {},
       unlockedGames:
         Array.isArray(parsed.unlockedGames) && parsed.unlockedGames.length > 0
           ? Array.from(new Set(['kafal-runner', ...parsed.unlockedGames]))
@@ -42,6 +48,8 @@ export function loadSaveState(): SaveState {
       ...DEFAULT_SAVE,
       highScores: {},
       bestWaves: {},
+      bestDistances: {},
+      predatorEncounters: {},
       unlockedGames: [...DEFAULT_SAVE.unlockedGames],
     };
   }
@@ -95,6 +103,33 @@ export function updateBestWave(gameId: string, wave: number): number {
   };
   saveSaveState(next);
   return nextBest;
+}
+
+export function updateBhagDidaStats(
+  distanceMeters: number,
+  predatorCounts: Record<string, number>,
+): { bestDistance: number } {
+  const current = loadSaveState();
+  const prevDist = current.bestDistances?.['bhag-dida'] ?? 0;
+  const bestDistance = Math.max(prevDist, Math.max(0, Math.floor(distanceMeters)));
+
+  const mergedEncounters: Record<string, number> = {
+    ...(current.predatorEncounters ?? {}),
+  };
+  for (const [k, v] of Object.entries(predatorCounts)) {
+    mergedEncounters[k] = (mergedEncounters[k] ?? 0) + v;
+  }
+
+  const next: SaveState = {
+    ...current,
+    bestDistances: {
+      ...(current.bestDistances ?? {}),
+      ['bhag-dida']: bestDistance,
+    },
+    predatorEncounters: mergedEncounters,
+  };
+  saveSaveState(next);
+  return { bestDistance };
 }
 
 export function setMutedPreference(muted: boolean): SaveState {

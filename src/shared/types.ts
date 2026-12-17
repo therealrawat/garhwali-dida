@@ -16,6 +16,7 @@ export interface GameEndResult {
   isNewHighScore: boolean;
   distance?: number;
   summary?: string;
+  badgeText?: string;
 }
 
 export interface GameCallbacks {
@@ -58,6 +59,8 @@ export interface SaveState {
   totalKafals: number;
   highScores: Record<string, number>;
   bestWaves?: Record<string, number>;
+  bestDistances?: Record<string, number>;
+  predatorEncounters?: Record<string, number>;
   unlockedGames: string[];
   muted: boolean;
   lastPlayedGameId: string;

@@ -3,6 +3,7 @@ import { loadSaveState, setMutedPreference } from './storage';
 class RetroAudioEngine {
   private ctx: AudioContext | null = null;
   private masterGain: GainNode | null = null;
+  private noiseBuffer: AudioBuffer | null = null;
   private muted: boolean;
   private gestureHooked = false;
 
@@ -201,6 +202,58 @@ class RetroAudioEngine {
       .catch(() => {});
   }
 
+  private getNoiseBuffer(ctx: AudioContext): AudioBuffer {
+    if (this.noiseBuffer && this.noiseBuffer.sampleRate === ctx.sampleRate) {
+      return this.noiseBuffer;
+    }
+    const len = Math.floor(ctx.sampleRate * 0.4);
+    const buffer = ctx.createBuffer(1, len, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < len; i++) {
+      data[i] = Math.random() * 2 - 1;
+    }
+    this.noiseBuffer = buffer;
+    return buffer;
+  }
+
+  private playNoise(
+    durationSec: number,
+    filterFreq: number,
+    filterType: BiquadFilterType = 'bandpass',
+    volume = 0.05,
+    delaySec = 0,
+  ): void {
+    if (this.muted) return;
+    const ctx = this.getOrCreateContext();
+    if (!ctx || !this.masterGain || ctx.state !== 'running') return;
+
+    const now = ctx.currentTime + delaySec;
+    const src = ctx.createBufferSource();
+    src.buffer = this.getNoiseBuffer(ctx);
+
+    const filter = ctx.createBiquadFilter();
+    filter.type = filterType;
+    filter.frequency.setValueAtTime(filterFreq, now);
+
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(volume, now + Math.min(0.006, durationSec * 0.25));
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + durationSec);
+
+    src.connect(filter);
+    filter.connect(gain);
+    gain.connect(this.masterGain);
+
+    src.onended = () => {
+      src.disconnect();
+      filter.disconnect();
+      gain.disconnect();
+    };
+
+    src.start(now);
+    src.stop(now + durationSec + 0.015);
+  }
+
   public click(): void {
     this.playTone(540, 720, 0.045, 'square', 0.05);
   }
@@ -342,6 +395,57 @@ class RetroAudioEngine {
     notes.forEach((freq, i) => {
       this.playTone(freq, freq, 0.11, 'square', 0.055, i * 0.065);
     });
+  }
+
+  public footstepKhet(): void {
+    this.playTone(135, 85, 0.035, 'triangle', 0.035);
+    this.playNoise(0.03, 900, 'lowpass', 0.025);
+  }
+
+  public footstepSnow(): void {
+    this.playNoise(0.065, 2200, 'bandpass', 0.048);
+  }
+
+  public footstepWater(): void {
+    this.playNoise(0.075, 1400, 'bandpass', 0.045);
+    this.playTone(340, 560, 0.055, 'sine', 0.032, 0.01);
+  }
+
+  public footstepBush(): void {
+    this.playNoise(0.085, 3100, 'highpass', 0.045);
+  }
+
+  public twigSnap(): void {
+    this.playNoise(0.07, 1800, 'bandpass', 0.07);
+    this.playTone(210, 90, 0.065, 'square', 0.055);
+  }
+
+  public springVault(): void {
+    this.playTone(290, 720, 0.14, 'triangle', 0.07);
+  }
+
+  public heartbeat(): void {
+    this.playTone(72, 46, 0.09, 'sine', 0.09, 0);
+    this.playTone(68, 42, 0.11, 'sine', 0.075, 0.11);
+  }
+
+  public predatorGrowl(kind: 'bagh' | 'reekh' | 'masad'): void {
+    if (kind === 'bagh') {
+      this.playTone(150, 78, 0.22, 'sawtooth', 0.075, 0);
+      this.playNoise(0.18, 850, 'bandpass', 0.05, 0.02);
+    } else if (kind === 'reekh') {
+      this.playTone(95, 52, 0.28, 'sawtooth', 0.09, 0);
+      this.playTone(115, 62, 0.22, 'square', 0.05, 0.04);
+    } else {
+      this.playTone(190, 95, 0.16, 'sawtooth', 0.07, 0);
+      this.playTone(240, 120, 0.14, 'square', 0.05, 0.06);
+    }
+  }
+
+  public slashImpact(): void {
+    this.playNoise(0.14, 2400, 'highpass', 0.095, 0);
+    this.playTone(260, 58, 0.22, 'sawtooth', 0.095, 0);
+    this.playNoise(0.18, 1200, 'bandpass', 0.08, 0.1);
   }
 }
 

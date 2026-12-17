@@ -39,7 +39,7 @@ export const HubOverlay: React.FC<HubOverlayProps> = ({
               Garhwali Dida
             </h1>
             <p className="text-sm sm:text-base text-[#ABA396] mt-1">
-              Run Himalayan trails, carve Auli snow, and climb shrine steps
+              Five 16-bit Pahadi arcade trails starring Dida
             </p>
           </div>
         </section>
@@ -61,7 +61,7 @@ export const HubOverlay: React.FC<HubOverlayProps> = ({
                   isFeatured
                     ? 'aipan-stage'
                     : 'border border-[#EFE9DE]/12'
-                } rounded-xl bg-[#1D1B18] p-4 sm:p-6 flex flex-col gap-4`}
+                } rounded-xl bg-[#1D1B18] p-4 sm:p-5 flex flex-col gap-4`}
               >
                 <div className="flex flex-wrap items-start justify-between gap-4">
                   <div className="min-w-0 flex-1">

@@ -10,7 +10,9 @@ export type DidaAnimState =
   | 'ski-left'
   | 'ski-right'
   | 'climb-up'
-  | 'climb-fall';
+  | 'climb-fall'
+  | 'sprint'
+  | 'stumble';
 
 export const DIDA_GRID_WIDTH = 16;
 export const DIDA_GRID_HEIGHT = 20;
@@ -341,6 +343,75 @@ const FRAME_CLIMB_FALL: string[] = [
   '................',
 ];
 
+const FRAME_SPRINT_1: string[] = [
+  '......OOOOOO....',
+  '.....OTTTTTTO...',
+  '....OTTRRRRRO...',
+  '....OGGGGGGGGO..',
+  '....OOOOOOOOOO..',
+  '....OHHSSSSSSSO.',
+  '....OHSSESESSSO.',
+  '....OOHSHHHHSSO.',
+  '.....OSSSSsSSO..',
+  '.RRR..OOOOOOO...',
+  'OLBLOVVVVKKKVO..',
+  'OBFBOOVrVVKKSO..',
+  'OBbBOVVVVVVOO...',
+  'OBBBOOVVVVO.....',
+  '.OOOBOVVVVO.....',
+  '....OOVVVVO.....',
+  '..OPPOO..OPPO...',
+  '.OPPO.....OPPO..',
+  '.OZZO.....OZZO..',
+  '.OOO.......OOO..',
+];
+
+const FRAME_SPRINT_2: string[] = [
+  '................',
+  '......OOOOOO....',
+  '.....OTTTTTTO...',
+  '....OTTRRRRRO...',
+  '....OGGGGGGGGO..',
+  '....OOOOOOOOOO..',
+  '....OHHSSSSSSSO.',
+  '....OHSSESESSSO.',
+  '....OOHSHHHHSSO.',
+  '.....OSSSSsSSO..',
+  'RRRR..OOOOOOO...',
+  'OLBLOVVVVKKVO...',
+  'OBFBOOKKVVVVO...',
+  'OBbBOOKKSSVVO...',
+  'OBBBOOVVVVOO....',
+  '.OOOBOVVVVO.....',
+  '....OOVVVVO.....',
+  '....OPPOOPPO....',
+  '....OPPOZZO.....',
+  '....OZZOOO......',
+];
+
+const FRAME_STUMBLE: string[] = [
+  '................',
+  '...OOOOOO.......',
+  '..OTTTTTTO......',
+  '.OTTRRRRRO......',
+  '.OGGGGGGGGO.....',
+  '.OOOOOOOOOO.....',
+  '.OHHSSSSSSSO....',
+  '.OHSSESESSSO....',
+  '.OOHSHHHHSSO....',
+  '..OSSSSsSSO.....',
+  '.OOO.OOOOOOO....',
+  'OLBLOVVVVKKVO...',
+  'OBFBOOVrVVKKSSO.',
+  'OBbBOVVVVVVOO...',
+  'OBBBOOVVVVO.....',
+  '.OOOBOVVVVO.....',
+  '...OPPOO.OPPO...',
+  '..OPPO....OZZO..',
+  '..OZZO....OOO...',
+  '..OOO...........',
+];
+
 export interface DrawDidaOptions {
   x: number;
   y: number;
@@ -378,6 +449,10 @@ function selectFrame(state: DidaAnimState, timeMs: number): string[] {
       return FRAME_CLIMB_UP;
     case 'climb-fall':
       return FRAME_CLIMB_FALL;
+    case 'sprint':
+      return Math.floor(timeMs / 75) % 2 === 0 ? FRAME_SPRINT_1 : FRAME_SPRINT_2;
+    case 'stumble':
+      return FRAME_STUMBLE;
   }
 }
 
