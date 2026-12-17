@@ -1,11 +1,6 @@
 import { DIDA_THEME } from '../../shared/dida/theme';
 import { type DidaAnimState, drawDida } from '../../shared/dida/sprite';
-import {
-  DIDA_PIXEL_SIZE,
-  GROUND_Y,
-  LOGICAL_HEIGHT,
-  LOGICAL_WIDTH,
-} from './constants';
+import { DIDA_PIXEL_SIZE, LOGICAL_WIDTH } from './constants';
 import type { KafalItem, Obstacle, Platform } from './spawner';
 
 export interface Particle {
@@ -30,6 +25,8 @@ export interface FloatingText {
 
 export interface RenderState {
   timeMs: number;
+  logicalHeight: number;
+  groundY: number;
   scrollDistancePx: number;
   distanceMeters: number;
   didaX: number;
@@ -102,46 +99,51 @@ export function renderKafalRunner(
   ctx.translate(Math.round(state.shakeX), Math.round(state.shakeY));
 
   const sky = getSkyForDistance(state.distanceMeters);
+  const { groundY, logicalHeight } = state;
 
   // 1. Banded 16-bit Himalayan Sky
+  const skyTopEnd = Math.max(48, groundY - 128);
+  const skyMidEnd = Math.max(skyTopEnd + 40, groundY - 72);
   ctx.fillStyle = sky.top;
-  ctx.fillRect(0, 0, LOGICAL_WIDTH, 68);
+  ctx.fillRect(0, 0, LOGICAL_WIDTH, skyTopEnd);
   ctx.fillStyle = sky.mid;
-  ctx.fillRect(0, 68, LOGICAL_WIDTH, 56);
+  ctx.fillRect(0, skyTopEnd, LOGICAL_WIDTH, skyMidEnd - skyTopEnd);
   ctx.fillStyle = sky.horizon;
-  ctx.fillRect(0, 124, LOGICAL_WIDTH, GROUND_Y - 124);
+  ctx.fillRect(0, skyMidEnd, LOGICAL_WIDTH, groundY - skyMidEnd);
 
   // Stars at dawn/dusk/night
   if (sky.starAlpha > 0) {
     ctx.fillStyle = `rgba(255, 246, 229, ${sky.starAlpha})`;
-    for (let i = 0; i < 18; i++) {
+    const starCeiling = Math.max(60, skyTopEnd + 16);
+    for (let i = 0; i < 24; i++) {
       const sx = (i * 53 + 17) % LOGICAL_WIDTH;
-      const sy = (i * 29 + 11) % 74;
-      const twinkle = ((Math.floor(state.timeMs / 450) + i) % 4 === 0) ? 2 : 1;
+      const sy = (i * 29 + 11) % starCeiling;
+      const twinkle = (Math.floor(state.timeMs / 450) + i) % 4 === 0 ? 2 : 1;
       ctx.fillRect(sx, sy, twinkle, twinkle);
     }
   }
 
   // Sun / Moon Disc
+  const sunY = Math.round(logicalHeight * 0.11);
   ctx.fillStyle = sky.sun;
-  ctx.fillRect(306, 26, 24, 24);
+  ctx.fillRect(306, sunY, 24, 24);
   ctx.fillStyle = 'rgba(255, 255, 255, 0.25)';
-  ctx.fillRect(302, 22, 32, 32);
+  ctx.fillRect(302, sunY - 4, 32, 32);
 
   // 2. Parallax Layer 1: Towering Himalayan Snow Peaks (Chaukhamba / Nanda Devi)
-  drawHimalayanPeaks(ctx, state.scrollDistancePx * 0.08);
+  drawHimalayanPeaks(ctx, state.scrollDistancePx * 0.08, groundY, logicalHeight);
 
   // 3. Drifting Pixel Clouds
-  drawClouds(ctx, state.scrollDistancePx * 0.14);
+  drawClouds(ctx, state.scrollDistancePx * 0.14, logicalHeight);
 
   // 4. Parallax Layer 2: Deodar Pine Ridges + Distant Jhula Pul
-  drawPineRidge(ctx, state.scrollDistancePx * 0.24);
+  drawPineRidge(ctx, state.scrollDistancePx * 0.24, groundY);
 
   // 5. Parallax Layer 3: Garhwali Khet Terraces & Pathal Houses
-  drawTerracesAndVillage(ctx, state.scrollDistancePx * 0.48, state.timeMs);
+  drawTerracesAndVillage(ctx, state.scrollDistancePx * 0.48, state.timeMs, groundY);
 
   // 6. Foreground Trail & Stone Retaining Wall
-  drawGroundTrail(ctx, state.scrollDistancePx);
+  drawGroundTrail(ctx, state.scrollDistancePx, groundY, logicalHeight);
 
   // 7. Platforms (Machan Wooden Bridges)
   for (const plat of state.platforms) {
@@ -187,39 +189,45 @@ export function renderKafalRunner(
   // 12. Idle Ready Banner
   if (state.isIdlePrompt) {
     const pulse = Math.floor(state.timeMs / 420) % 2 === 0;
+    const bannerY = Math.round(groundY * 0.38);
     ctx.fillStyle = 'rgba(20, 14, 31, 0.72)';
-    ctx.fillRect(62, 68, LOGICAL_WIDTH - 124, 54);
+    ctx.fillRect(62, bannerY, LOGICAL_WIDTH - 124, 54);
     ctx.strokeStyle = '#F4B41A';
     ctx.lineWidth = 2;
-    ctx.strokeRect(63, 69, LOGICAL_WIDTH - 126, 52);
+    ctx.strokeRect(63, bannerY + 1, LOGICAL_WIDTH - 126, 52);
 
     ctx.textAlign = 'center';
     ctx.font = 'bold 10px "Press Start 2P", monospace';
     ctx.fillStyle = '#FFF6E5';
-    ctx.fillText('KAFAL RUNNER', LOGICAL_WIDTH / 2, 88);
+    ctx.fillText('KAFAL RUNNER', LOGICAL_WIDTH / 2, bannerY + 20);
 
     ctx.font = '8px "Press Start 2P", monospace';
     ctx.fillStyle = pulse ? '#F4B41A' : '#EFE9DE';
-    ctx.fillText('TAP OR SPACE TO RUN', LOGICAL_WIDTH / 2, 108);
+    ctx.fillText('TAP OR SPACE TO RUN', LOGICAL_WIDTH / 2, bannerY + 40);
     ctx.textAlign = 'left';
   }
 
   ctx.restore();
 }
 
-function drawHimalayanPeaks(ctx: CanvasRenderingContext2D, offset: number): void {
+function drawHimalayanPeaks(
+  ctx: CanvasRenderingContext2D,
+  offset: number,
+  groundY: number,
+  logicalHeight: number,
+): void {
   const tileW = 192;
   const shift = Math.floor(offset) % tileW;
+  const baseY = groundY - 48;
+  const extraSky = Math.max(0, logicalHeight - 240);
 
   for (let start = -shift; start < LOGICAL_WIDTH + tileW; start += tileW) {
     // Back blue-grey range
     const peaks = [
-      { cx: start + 48, peakY: 54, halfW: 66 },
-      { cx: start + 136, peakY: 42, halfW: 78 },
+      { cx: start + 48, peakY: baseY - 94 - Math.round(extraSky * 0.45), halfW: 66 + Math.round(extraSky * 0.15) },
+      { cx: start + 136, peakY: baseY - 106 - Math.round(extraSky * 0.55), halfW: 78 + Math.round(extraSky * 0.15) },
     ];
     for (const pk of peaks) {
-      // Mountain triangle in stepped pixel rows for crisp 16-bit look
-      const baseY = 148;
       for (let y = pk.peakY; y < baseY; y += 3) {
         const progress = (y - pk.peakY) / (baseY - pk.peakY);
         const w = Math.max(4, Math.floor(progress * pk.halfW));
@@ -234,36 +242,44 @@ function drawHimalayanPeaks(ctx: CanvasRenderingContext2D, offset: number): void
   }
 }
 
-function drawClouds(ctx: CanvasRenderingContext2D, offset: number): void {
+function drawClouds(
+  ctx: CanvasRenderingContext2D,
+  offset: number,
+  logicalHeight: number,
+): void {
   const tileW = 240;
   const shift = Math.floor(offset) % tileW;
+  const c1Y = Math.round(logicalHeight * 0.15);
+  const c2Y = Math.round(logicalHeight * 0.22);
   ctx.fillStyle = 'rgba(255, 246, 229, 0.72)';
 
   for (let start = -shift; start < LOGICAL_WIDTH + tileW; start += tileW) {
-    // Cloud 1
-    ctx.fillRect(start + 24, 34, 34, 6);
-    ctx.fillRect(start + 30, 28, 20, 6);
-    // Cloud 2
-    ctx.fillRect(start + 138, 48, 28, 5);
-    ctx.fillRect(start + 144, 43, 14, 5);
+    ctx.fillRect(start + 24, c1Y, 34, 6);
+    ctx.fillRect(start + 30, c1Y - 6, 20, 6);
+    ctx.fillRect(start + 138, c2Y, 28, 5);
+    ctx.fillRect(start + 144, c2Y - 5, 14, 5);
   }
 }
 
-function drawPineRidge(ctx: CanvasRenderingContext2D, offset: number): void {
+function drawPineRidge(
+  ctx: CanvasRenderingContext2D,
+  offset: number,
+  groundY: number,
+): void {
   const tileW = 128;
   const shift = Math.floor(offset) % tileW;
+  const ridgeY = groundY - 56;
 
   // Solid forest hill base
   ctx.fillStyle = DIDA_THEME.pineDark;
-  ctx.fillRect(0, 140, LOGICAL_WIDTH, 32);
+  ctx.fillRect(0, ridgeY, LOGICAL_WIDTH, 32);
 
   for (let start = -shift; start < LOGICAL_WIDTH + tileW; start += tileW) {
-    // Deodar pine silhouettes
     const treeXs = [10, 28, 48, 72, 92, 114];
     for (let i = 0; i < treeXs.length; i++) {
       const tx = start + treeXs[i];
       const th = i % 2 === 0 ? 22 : 17;
-      const topY = 140 - th;
+      const topY = ridgeY - th;
       ctx.fillStyle = i % 2 === 0 ? DIDA_THEME.pineDark : DIDA_THEME.pineMid;
       ctx.fillRect(tx + 4, topY, 2, 4);
       ctx.fillRect(tx + 2, topY + 4, 6, 5);
@@ -277,44 +293,41 @@ function drawTerracesAndVillage(
   ctx: CanvasRenderingContext2D,
   offset: number,
   timeMs: number,
+  groundY: number,
 ): void {
   const tileW = 256;
   const shift = Math.floor(offset) % tileW;
 
   // Terraced khet bands
   ctx.fillStyle = DIDA_THEME.terraceDark;
-  ctx.fillRect(0, 158, LOGICAL_WIDTH, 18);
+  ctx.fillRect(0, groundY - 38, LOGICAL_WIDTH, 18);
   ctx.fillStyle = DIDA_THEME.terraceLight;
-  ctx.fillRect(0, 174, LOGICAL_WIDTH, 22);
+  ctx.fillRect(0, groundY - 22, LOGICAL_WIDTH, 22);
 
   for (let start = -shift; start < LOGICAL_WIDTH + tileW; start += tileW) {
     // Golden millet terrace strip
     ctx.fillStyle = DIDA_THEME.terraceGold;
-    ctx.fillRect(start + 16, 166, 74, 6);
-    ctx.fillRect(start + 148, 164, 64, 6);
+    ctx.fillRect(start + 16, groundY - 30, 74, 6);
+    ctx.fillRect(start + 148, groundY - 32, 64, 6);
 
     // Terrace stone retaining ledges
     ctx.fillStyle = '#5D534A';
-    ctx.fillRect(start + 16, 172, 74, 2);
-    ctx.fillRect(start + 148, 170, 64, 2);
+    ctx.fillRect(start + 16, groundY - 24, 74, 2);
+    ctx.fillRect(start + 148, groundY - 26, 64, 2);
 
     // Traditional Garhwali Pathal House (Stone + Slate Roof + Carved Wood Balcony)
     const hx = start + 98;
-    const hy = 136;
-    // Stone walls
+    const hy = groundY - 60;
     ctx.fillStyle = '#D9CBB8';
     ctx.fillRect(hx, hy + 10, 32, 24);
     ctx.fillStyle = '#A89882';
     ctx.fillRect(hx + 2, hy + 24, 28, 10);
-    // Deodar carved wooden balcony
     ctx.fillStyle = DIDA_THEME.deodarWood;
     ctx.fillRect(hx - 2, hy + 18, 36, 4);
     ctx.fillRect(hx + 12, hy + 22, 8, 12);
-    // Warm lit window
     ctx.fillStyle = '#F4B41A';
     ctx.fillRect(hx + 5, hy + 13, 5, 5);
     ctx.fillRect(hx + 22, hy + 13, 5, 5);
-    // Pathal slate sloped roof
     ctx.fillStyle = DIDA_THEME.pathalSlate;
     ctx.fillRect(hx - 4, hy + 7, 40, 4);
     ctx.fillRect(hx, hy + 3, 32, 4);
@@ -322,52 +335,57 @@ function drawTerracesAndVillage(
 
     // Distant Jhula Pul (Suspension Bridge) cables & fluttering flags
     const bx = start + 196;
+    const by = groundY - 50;
     ctx.fillStyle = '#6B7280';
-    ctx.fillRect(bx, 146, 3, 24);
-    ctx.fillRect(bx + 44, 146, 3, 24);
+    ctx.fillRect(bx, by, 3, 24);
+    ctx.fillRect(bx + 44, by, 3, 24);
     ctx.fillStyle = '#9CA3AF';
-    ctx.fillRect(bx + 3, 152, 41, 2);
-    ctx.fillRect(bx + 3, 162, 41, 2);
-    // Fluttering red/gold temple flags
+    ctx.fillRect(bx + 3, by + 6, 41, 2);
+    ctx.fillRect(bx + 3, by + 16, 41, 2);
     const flutter = Math.floor(timeMs / 240) % 2;
     ctx.fillStyle = '#E0243C';
-    ctx.fillRect(bx + 12, 154 + flutter, 4, 3);
+    ctx.fillRect(bx + 12, by + 8 + flutter, 4, 3);
     ctx.fillStyle = '#F4B41A';
-    ctx.fillRect(bx + 24, 154 + (1 - flutter), 4, 3);
+    ctx.fillRect(bx + 24, by + 8 + (1 - flutter), 4, 3);
     ctx.fillStyle = '#FFF6E5';
-    ctx.fillRect(bx + 36, 154 + flutter, 4, 3);
+    ctx.fillRect(bx + 36, by + 8 + flutter, 4, 3);
   }
 }
 
-function drawGroundTrail(ctx: CanvasRenderingContext2D, offset: number): void {
+function drawGroundTrail(
+  ctx: CanvasRenderingContext2D,
+  offset: number,
+  groundY: number,
+  logicalHeight: number,
+): void {
   // Lush grass lip
   ctx.fillStyle = '#4C8C4A';
-  ctx.fillRect(0, GROUND_Y, LOGICAL_WIDTH, 5);
+  ctx.fillRect(0, groundY, LOGICAL_WIDTH, 5);
   ctx.fillStyle = '#72B043';
-  ctx.fillRect(0, GROUND_Y, LOGICAL_WIDTH, 2);
+  ctx.fillRect(0, groundY, LOGICAL_WIDTH, 2);
 
   // Dirt/cobble mountain trail
   ctx.fillStyle = '#7A5438';
-  ctx.fillRect(0, GROUND_Y + 5, LOGICAL_WIDTH, LOGICAL_HEIGHT - (GROUND_Y + 5));
+  ctx.fillRect(0, groundY + 5, LOGICAL_WIDTH, logicalHeight - (groundY + 5));
   ctx.fillStyle = '#5B3D28';
-  ctx.fillRect(0, GROUND_Y + 22, LOGICAL_WIDTH, LOGICAL_HEIGHT - (GROUND_Y + 22));
+  ctx.fillRect(0, groundY + 22, LOGICAL_WIDTH, logicalHeight - (groundY + 22));
 
   // Scrolling cobble stones & grass tufts
   const tileW = 48;
   const shift = Math.floor(offset) % tileW;
   for (let start = -shift; start < LOGICAL_WIDTH + tileW; start += tileW) {
     ctx.fillStyle = '#9C7352';
-    ctx.fillRect(start + 6, GROUND_Y + 9, 8, 4);
-    ctx.fillRect(start + 26, GROUND_Y + 14, 10, 4);
+    ctx.fillRect(start + 6, groundY + 9, 8, 4);
+    ctx.fillRect(start + 26, groundY + 14, 10, 4);
 
     ctx.fillStyle = '#432B1B';
-    ctx.fillRect(start + 14, GROUND_Y + 28, 12, 4);
-    ctx.fillRect(start + 34, GROUND_Y + 34, 8, 4);
+    ctx.fillRect(start + 14, groundY + 28, 12, 4);
+    ctx.fillRect(start + 34, groundY + 34, 8, 4);
 
     // Grass blade accent
     ctx.fillStyle = '#72B043';
-    ctx.fillRect(start + 18, GROUND_Y - 2, 2, 2);
-    ctx.fillRect(start + 40, GROUND_Y - 2, 2, 2);
+    ctx.fillRect(start + 18, groundY - 2, 2, 2);
+    ctx.fillRect(start + 40, groundY - 2, 2, 2);
   }
 }
 

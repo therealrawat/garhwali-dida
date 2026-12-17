@@ -1,7 +1,9 @@
 export const LOGICAL_WIDTH = 384;
 export const LOGICAL_HEIGHT = 240;
+export const PORTRAIT_LOGICAL_HEIGHT = 320;
+export const GROUND_OFFSET_FROM_BOTTOM = 44;
 
-export const GROUND_Y = 196;
+export const GROUND_Y = LOGICAL_HEIGHT - GROUND_OFFSET_FROM_BOTTOM;
 
 // Dida sprite logical size (16x20 grid * pixelSize 2)
 export const DIDA_PIXEL_SIZE = 2;

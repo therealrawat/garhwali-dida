@@ -14,7 +14,7 @@ import {
   FAST_FALL_MULT,
   GOLDEN_KAFAL_SCORE,
   GRAVITY,
-  GROUND_Y,
+  GROUND_OFFSET_FROM_BOTTOM,
   JUMP_BUFFER_SEC,
   JUMP_CUT_MULT,
   JUMP_VELOCITY,
@@ -25,6 +25,7 @@ import {
   MAX_SPEED,
   METERS_PER_PIXEL,
   MILESTONE_METERS,
+  PORTRAIT_LOGICAL_HEIGHT,
   SPEED_ACCEL_PER_SEC,
 } from './constants';
 import {
@@ -51,9 +52,11 @@ export class KafalRunnerEngine implements GameSessionController {
   private status: 'idle' | 'playing' | 'paused' | 'gameover' = 'idle';
   private initialBestScore: number;
   private bestScore: number;
+  private logicalHeight = LOGICAL_HEIGHT;
+  private groundY = LOGICAL_HEIGHT - GROUND_OFFSET_FROM_BOTTOM;
 
   // Player state
-  private didaY = GROUND_Y - DIDA_HEIGHT;
+  private didaY = this.groundY - DIDA_HEIGHT;
   private didaVy = 0;
   private onGround = true;
   private coyoteTimer = 0;
@@ -99,13 +102,49 @@ export class KafalRunnerEngine implements GameSessionController {
     this.bestScore = initialBestScore;
 
     this.canvas.width = LOGICAL_WIDTH;
-    this.canvas.height = LOGICAL_HEIGHT;
+    this.syncViewportSize(false);
     this.ctx.imageSmoothingEnabled = false;
 
     this.bindInputListeners();
     this.emitHud(true);
     this.startLoop();
   }
+
+  private getTargetLogicalHeight(): number {
+    if (typeof window === 'undefined') return LOGICAL_HEIGHT;
+    const isMobilePortrait =
+      window.innerWidth < 640 && window.innerHeight > window.innerWidth;
+    return isMobilePortrait ? PORTRAIT_LOGICAL_HEIGHT : LOGICAL_HEIGHT;
+  }
+
+  private syncViewportSize(shiftEntities: boolean): void {
+    const nextHeight = this.getTargetLogicalHeight();
+    const nextGroundY = nextHeight - GROUND_OFFSET_FROM_BOTTOM;
+    const deltaY = nextGroundY - this.groundY;
+
+    this.logicalHeight = nextHeight;
+    this.groundY = nextGroundY;
+
+    if (this.canvas.height !== nextHeight) {
+      this.canvas.height = nextHeight;
+      this.ctx.imageSmoothingEnabled = false;
+    }
+
+    if (shiftEntities && deltaY !== 0) {
+      this.didaY += deltaY;
+      for (const o of this.obstacles) o.y += deltaY;
+      for (const p of this.platforms) p.y += deltaY;
+      for (const k of this.kafals) k.y += deltaY;
+      for (const pt of this.particles) pt.y += deltaY;
+      for (const ft of this.floatingTexts) ft.y += deltaY;
+    } else if (!shiftEntities) {
+      this.didaY = this.groundY - DIDA_HEIGHT;
+    }
+  }
+
+  private onResize = (): void => {
+    this.syncViewportSize(true);
+  };
 
   private onPointerDown = (e: PointerEvent): void => {
     e.preventDefault();
@@ -139,6 +178,7 @@ export class KafalRunnerEngine implements GameSessionController {
     window.addEventListener('pointermove', this.onPointerMove);
     window.addEventListener('pointerup', this.onPointerUp);
     window.addEventListener('pointercancel', this.onPointerUp);
+    window.addEventListener('resize', this.onResize);
   }
 
   private unbindInputListeners(): void {
@@ -146,6 +186,7 @@ export class KafalRunnerEngine implements GameSessionController {
     window.removeEventListener('pointermove', this.onPointerMove);
     window.removeEventListener('pointerup', this.onPointerUp);
     window.removeEventListener('pointercancel', this.onPointerUp);
+    window.removeEventListener('resize', this.onResize);
   }
 
   public handleKeyDown = (e: KeyboardEvent): void => {
@@ -233,7 +274,8 @@ export class KafalRunnerEngine implements GameSessionController {
   }
 
   private resetWorld(): void {
-    this.didaY = GROUND_Y - DIDA_HEIGHT;
+    this.syncViewportSize(false);
+    this.didaY = this.groundY - DIDA_HEIGHT;
     this.didaVy = 0;
     this.onGround = true;
     this.coyoteTimer = 0;
@@ -301,7 +343,7 @@ export class KafalRunnerEngine implements GameSessionController {
     if (this.distanceMeters >= this.nextMilestone) {
       this.floatingTexts.push({
         x: LOGICAL_WIDTH / 2 - 28,
-        y: 66,
+        y: Math.round(this.groundY * 0.34),
         text: `${this.nextMilestone}m!`,
         color: '#F4B41A',
         life: 1.1,
@@ -347,112 +389,113 @@ export class KafalRunnerEngine implements GameSessionController {
     }
 
     // Ground collision
-    if (this.didaY + DIDA_HEIGHT >= GROUND_Y) {
-      this.didaY = GROUND_Y - DIDA_HEIGHT;
-      this.didaVy = 0;
-      this.onGround = true;
-      landedThisFrame = !wasOnGround;
-    }
-
-    if (this.onGround) {
-      this.coyoteTimer = COYOTE_TIME_SEC;
-      if (landedThisFrame) {
-        sfx.land();
-        this.spawnDust(DIDA_X + DIDA_WIDTH * 0.45, this.didaY + DIDA_HEIGHT, 4, '#C6A885');
+      if (this.didaY + DIDA_HEIGHT >= this.groundY) {
+        this.didaY = this.groundY - DIDA_HEIGHT;
+        this.didaVy = 0;
+        this.onGround = true;
+        landedThisFrame = !wasOnGround;
       }
-      this.tryExecuteJump();
-    }
 
-    // Spawn & scroll world entities
-    this.spawner.advanceWorld(dx);
-    this.spawner.update(
-      this.speed,
-      this.distanceMeters,
-      this.obstacles,
-      this.platforms,
-      this.kafals,
-    );
+      if (this.onGround) {
+        this.coyoteTimer = COYOTE_TIME_SEC;
+        if (landedThisFrame) {
+          sfx.land();
+          this.spawnDust(DIDA_X + DIDA_WIDTH * 0.45, this.didaY + DIDA_HEIGHT, 4, '#C6A885');
+        }
+        this.tryExecuteJump();
+      }
 
-    const playerBox = {
-      x: DIDA_X + DIDA_HITBOX.offsetX,
-      y: this.didaY + DIDA_HITBOX.offsetY,
-      w: DIDA_HITBOX.width,
-      h: DIDA_HITBOX.height,
-    };
+      // Spawn & scroll world entities
+      this.spawner.advanceWorld(dx);
+      this.spawner.update(
+        this.speed,
+        this.distanceMeters,
+        this.groundY,
+        this.obstacles,
+        this.platforms,
+        this.kafals,
+      );
 
-    // Scroll & collide Kafal berries
-    for (const item of this.kafals) {
-      item.x -= dx;
-      if (!item.collected) {
-        const hit =
-          playerBox.x < item.x + item.size &&
-          playerBox.x + playerBox.w > item.x &&
-          playerBox.y < item.y + item.size &&
-          playerBox.y + playerBox.h > item.y;
+      const playerBox = {
+        x: DIDA_X + DIDA_HITBOX.offsetX,
+        y: this.didaY + DIDA_HITBOX.offsetY,
+        w: DIDA_HITBOX.width,
+        h: DIDA_HITBOX.height,
+      };
 
-        if (hit) {
-          item.collected = true;
-          const amount = item.golden ? 3 : 1;
-          const pts = item.golden ? GOLDEN_KAFAL_SCORE : KAFAL_SCORE;
-          this.kafalsCollected += amount;
-          this.bonusScore += pts;
-          this.callbacks.onKafalCollect?.(amount);
+      // Scroll & collide Kafal berries
+      for (const item of this.kafals) {
+        item.x -= dx;
+        if (!item.collected) {
+          const hit =
+            playerBox.x < item.x + item.size &&
+            playerBox.x + playerBox.w > item.x &&
+            playerBox.y < item.y + item.size &&
+            playerBox.y + playerBox.h > item.y;
 
-          if (item.golden) {
-            sfx.goldenKafal();
-            this.spawnDust(item.x + 6, item.y + 6, 10, '#F4B41A');
-            this.floatingTexts.push({
-              x: item.x,
-              y: item.y - 6,
-              text: '+3',
-              color: '#F4B41A',
-              life: 0.7,
-              maxLife: 0.7,
-            });
-          } else {
-            sfx.kafal();
-            this.spawnDust(item.x + 5, item.y + 5, 7, '#FF758F');
-            this.floatingTexts.push({
-              x: item.x,
-              y: item.y - 4,
-              text: '+1',
-              color: '#FF8596',
-              life: 0.55,
-              maxLife: 0.55,
-            });
+          if (hit) {
+            item.collected = true;
+            const amount = item.golden ? 3 : 1;
+            const pts = item.golden ? GOLDEN_KAFAL_SCORE : KAFAL_SCORE;
+            this.kafalsCollected += amount;
+            this.bonusScore += pts;
+            this.callbacks.onKafalCollect?.(amount);
+
+            if (item.golden) {
+              sfx.goldenKafal();
+              this.spawnDust(item.x + 6, item.y + 6, 10, '#F4B41A');
+              this.floatingTexts.push({
+                x: item.x,
+                y: item.y - 6,
+                text: '+3',
+                color: '#F4B41A',
+                life: 0.7,
+                maxLife: 0.7,
+              });
+            } else {
+              sfx.kafal();
+              this.spawnDust(item.x + 5, item.y + 5, 7, '#FF758F');
+              this.floatingTexts.push({
+                x: item.x,
+                y: item.y - 4,
+                text: '+1',
+                color: '#FF8596',
+                life: 0.55,
+                maxLife: 0.55,
+              });
+            }
           }
         }
       }
-    }
 
-    // Scroll & collide obstacles
-    for (const obs of this.obstacles) {
-      obs.x -= dx * (obs.kind === 'crow' ? 1.12 : 1);
-      const ox = obs.x + obs.hitboxInsetX;
-      const oy = obs.y + obs.hitboxInsetY;
-      const ow = obs.width - obs.hitboxInsetX * 2;
-      const oh = obs.height - obs.hitboxInsetY * 2;
+      // Scroll & collide obstacles
+      for (const obs of this.obstacles) {
+        obs.x -= dx * (obs.kind === 'crow' ? 1.12 : 1);
+        const ox = obs.x + obs.hitboxInsetX;
+        const oy = obs.y + obs.hitboxInsetY;
+        const ow = obs.width - obs.hitboxInsetX * 2;
+        const oh = obs.height - obs.hitboxInsetY * 2;
 
-      const collided =
-        playerBox.x < ox + ow &&
-        playerBox.x + playerBox.w > ox &&
-        playerBox.y < oy + oh &&
-        playerBox.y + playerBox.h > oy;
+        const collided =
+          playerBox.x < ox + ow &&
+          playerBox.x + playerBox.w > ox &&
+          playerBox.y < oy + oh &&
+          playerBox.y + playerBox.h > oy;
 
-      if (collided) {
-        this.triggerGameOver();
-        return;
+        if (collided) {
+          this.triggerGameOver();
+          return;
+        }
       }
+
+      // Prune off-screen entities
+      this.obstacles = this.obstacles.filter((o) => o.x + o.width > -40);
+      this.platforms = this.platforms.filter((p) => p.x + p.width > -40);
+      this.kafals = this.kafals.filter((k) => !k.collected && k.x + k.size > -30);
+
+      this.updateParticles(dt);
+      this.emitHud(false);
     }
-
-    // Prune off-screen entities
-    this.obstacles = this.obstacles.filter((o) => o.x + o.width > -40);
-    this.platforms = this.platforms.filter((p) => p.x + p.width > -40);
-    this.kafals = this.kafals.filter((k) => !k.collected && k.x + k.size > -30);
-
-    this.updateParticles(dt);
-    this.emitHud(false);
-  }
 
   private updateParticles(dt: number): void {
     for (const p of this.particles) {
@@ -560,6 +603,8 @@ export class KafalRunnerEngine implements GameSessionController {
 
     renderKafalRunner(this.ctx, {
       timeMs: this.elapsedMs,
+      logicalHeight: this.logicalHeight,
+      groundY: this.groundY,
       scrollDistancePx: this.scrollDistancePx,
       distanceMeters: this.distanceMeters,
       didaX: DIDA_X,

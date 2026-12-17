@@ -1,4 +1,4 @@
-import { GROUND_Y, LOGICAL_WIDTH } from './constants';
+import { LOGICAL_WIDTH } from './constants';
 
 export type ObstacleKind = 'boulder' | 'bush' | 'log' | 'crow';
 
@@ -46,6 +46,7 @@ export class PatternSpawner {
   public update(
     speed: number,
     distanceMeters: number,
+    groundY: number,
     obstacles: Obstacle[],
     platforms: Platform[],
     kafals: KafalItem[],
@@ -53,7 +54,7 @@ export class PatternSpawner {
     // Shift spawn cursor backwards in world space as everything scrolls left
     // Instead, we check rightmost spawned edge or maintain cursor relative to screen right
     while (this.nextSpawnX < LOGICAL_WIDTH + 180) {
-      this.spawnNextPattern(speed, distanceMeters, obstacles, platforms, kafals);
+      this.spawnNextPattern(speed, distanceMeters, groundY, obstacles, platforms, kafals);
     }
   }
 
@@ -64,6 +65,7 @@ export class PatternSpawner {
   private createObstacle(
     kind: ObstacleKind,
     x: number,
+    groundY: number,
     customY?: number,
   ): Obstacle {
     const id = this.nextId++;
@@ -73,7 +75,7 @@ export class PatternSpawner {
           id,
           kind,
           x,
-          y: customY ?? GROUND_Y - 18,
+          y: customY ?? groundY - 18,
           width: 22,
           height: 18,
           hitboxInsetX: 4,
@@ -85,7 +87,7 @@ export class PatternSpawner {
           id,
           kind,
           x,
-          y: customY ?? GROUND_Y - 20,
+          y: customY ?? groundY - 20,
           width: 24,
           height: 20,
           hitboxInsetX: 5,
@@ -97,7 +99,7 @@ export class PatternSpawner {
           id,
           kind,
           x,
-          y: customY ?? GROUND_Y - 15,
+          y: customY ?? groundY - 15,
           width: 28,
           height: 15,
           hitboxInsetX: 4,
@@ -109,7 +111,7 @@ export class PatternSpawner {
           id,
           kind,
           x,
-          y: customY ?? GROUND_Y - 46,
+          y: customY ?? groundY - 46,
           width: 22,
           height: 14,
           hitboxInsetX: 4,
@@ -134,6 +136,7 @@ export class PatternSpawner {
   private spawnNextPattern(
     speed: number,
     distanceMeters: number,
+    groundY: number,
     obstacles: Obstacle[],
     platforms: Platform[],
     kafals: KafalItem[],
@@ -159,11 +162,11 @@ export class PatternSpawner {
       case 0: {
         // Single stone or thorn bush with graceful kafal jump arc
         const kind: ObstacleKind = Math.random() < 0.5 ? 'boulder' : 'bush';
-        obstacles.push(this.createObstacle(kind, x));
+        obstacles.push(this.createObstacle(kind, x, groundY));
         kafals.push(
-          this.createKafal(x - 16, GROUND_Y - 38),
-          this.createKafal(x + 4, GROUND_Y - 56, Math.random() < 0.16),
-          this.createKafal(x + 24, GROUND_Y - 38),
+          this.createKafal(x - 16, groundY - 38),
+          this.createKafal(x + 4, groundY - 56, Math.random() < 0.16),
+          this.createKafal(x + 24, groundY - 38),
         );
         patternWidth = 48;
         break;
@@ -173,7 +176,7 @@ export class PatternSpawner {
         // Safe Kafal berry trail on the path (rewarding rhythm)
         const count = 4 + (Math.random() < 0.4 ? 1 : 0);
         for (let i = 0; i < count; i++) {
-          const arcY = GROUND_Y - 22 - Math.sin((i / (count - 1)) * Math.PI) * 26;
+          const arcY = groundY - 22 - Math.sin((i / (count - 1)) * Math.PI) * 26;
           kafals.push(this.createKafal(x + i * 24, arcY, i === Math.floor(count / 2) && Math.random() < 0.25));
         }
         patternWidth = count * 24;
@@ -182,11 +185,11 @@ export class PatternSpawner {
 
       case 2: {
         // Deodar log + spaced boulder double hop
-        obstacles.push(this.createObstacle('log', x));
-        kafals.push(this.createKafal(x + 8, GROUND_Y - 50));
+        obstacles.push(this.createObstacle('log', x, groundY));
+        kafals.push(this.createKafal(x + 8, groundY - 50));
         const secondOffset = 128 + difficulty * 18;
-        obstacles.push(this.createObstacle('boulder', x + secondOffset));
-        kafals.push(this.createKafal(x + secondOffset + 5, GROUND_Y - 52));
+        obstacles.push(this.createObstacle('boulder', x + secondOffset, groundY));
+        kafals.push(this.createKafal(x + secondOffset + 5, groundY - 52));
         patternWidth = secondOffset + 34;
         break;
       }
@@ -194,7 +197,7 @@ export class PatternSpawner {
       case 3: {
         // Elevated wooden machan bridge with Kafal row on top & optional bush beneath
         const platWidth = 76;
-        const platY = GROUND_Y - 46;
+        const platY = groundY - 46;
         platforms.push({
           id: this.nextId++,
           x,
@@ -208,7 +211,7 @@ export class PatternSpawner {
           this.createKafal(x + 52, platY - 20),
         );
         if (Math.random() < 0.65) {
-          obstacles.push(this.createObstacle('bush', x + 26));
+          obstacles.push(this.createObstacle('bush', x + 26, groundY));
         }
         patternWidth = platWidth + 24;
         break;
@@ -218,16 +221,16 @@ export class PatternSpawner {
         // Swooping mountain crow (high enough to run under, or jump-collect golden kafal above)
         const highCrow = Math.random() < 0.55;
         if (highCrow) {
-          obstacles.push(this.createObstacle('crow', x, GROUND_Y - 56));
+          obstacles.push(this.createObstacle('crow', x, groundY, groundY - 56));
           // Safe ground kafals underneath!
           kafals.push(
-            this.createKafal(x - 10, GROUND_Y - 18),
-            this.createKafal(x + 14, GROUND_Y - 18),
+            this.createKafal(x - 10, groundY - 18),
+            this.createKafal(x + 14, groundY - 18),
           );
         } else {
           // Low crow to jump over
-          obstacles.push(this.createObstacle('crow', x, GROUND_Y - 28));
-          kafals.push(this.createKafal(x + 5, GROUND_Y - 62, true));
+          obstacles.push(this.createObstacle('crow', x, groundY, groundY - 28));
+          kafals.push(this.createKafal(x + 5, groundY - 62, true));
         }
         patternWidth = 44;
         break;
@@ -238,21 +241,21 @@ export class PatternSpawner {
         platforms.push({
           id: this.nextId++,
           x,
-          y: GROUND_Y - 44,
+          y: groundY - 44,
           width: 56,
           height: 10,
         });
         platforms.push({
           id: this.nextId++,
           x: x + 84,
-          y: GROUND_Y - 76,
+          y: groundY - 76,
           width: 60,
           height: 10,
         });
-        obstacles.push(this.createObstacle('boulder', x + 76));
+        obstacles.push(this.createObstacle('boulder', x + 76, groundY));
         kafals.push(
-          this.createKafal(x + 22, GROUND_Y - 64),
-          this.createKafal(x + 106, GROUND_Y - 96, true),
+          this.createKafal(x + 22, groundY - 64),
+          this.createKafal(x + 106, groundY - 96, true),
         );
         patternWidth = 156;
         break;
@@ -261,13 +264,13 @@ export class PatternSpawner {
       case 6:
       default: {
         // Bush + log rhythm combo
-        obstacles.push(this.createObstacle('bush', x));
-        kafals.push(this.createKafal(x + 6, GROUND_Y - 54));
+        obstacles.push(this.createObstacle('bush', x, groundY));
+        kafals.push(this.createKafal(x + 6, groundY - 54));
         const gap2 = 135;
-        obstacles.push(this.createObstacle('log', x + gap2));
+        obstacles.push(this.createObstacle('log', x + gap2, groundY));
         kafals.push(
-          this.createKafal(x + gap2 + 6, GROUND_Y - 52),
-          this.createKafal(x + gap2 + 28, GROUND_Y - 38),
+          this.createKafal(x + gap2 + 6, groundY - 52),
+          this.createKafal(x + gap2 + 28, groundY - 38),
         );
         patternWidth = gap2 + 44;
         break;

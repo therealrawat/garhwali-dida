@@ -244,34 +244,34 @@ export const App: React.FC = () => {
           onSelectGame={handleSelectGame}
         />
       ) : (
-        <div className="relative w-full h-full flex flex-col items-center justify-center p-4 gap-3">
+        <div className="relative w-full h-full flex flex-col items-center justify-center p-2 sm:p-4 gap-2 sm:gap-3">
           {/* Active 16-bit Stage */}
-          <div className="aipan-stage relative w-full max-w-[920px] max-h-[calc(100%-3rem)] aspect-[16/10] rounded-lg bg-[#12110F] flex items-center justify-center overflow-hidden">
+          <div className="aipan-stage relative w-full max-w-[920px] max-h-[calc(100%-2.5rem)] max-sm:portrait:aspect-[6/5] max-sm:landscape:aspect-[16/10] sm:aspect-[16/10] rounded-lg bg-[#12110F] flex items-center justify-center overflow-hidden">
             <canvas
               ref={canvasRef}
               className="w-full h-full pixelated block touch-none cursor-pointer"
             />
-
-            {gameStatus === 'gameover' && endResult && activeGame ? (
-              <EndOverlay
-                gameTitle={activeGame.title}
-                result={endResult}
-                bestScore={activeBestScore}
-                totalKafals={saveState.totalKafals}
-                onRestart={handleRestart}
-                onBackToHub={handleBackToHub}
-              />
-            ) : null}
           </div>
 
           {/* Quiet below-stage controls & telemetry */}
-          <div className="w-full max-w-[920px] flex flex-wrap items-center justify-between gap-3 text-xs text-[#857E73]">
-            <span>{activeGame?.controlsHint}</span>
-            <div className="flex items-center gap-4 font-mono-num text-[#ABA396]">
-              <span>Distance {hud.distance ?? 0} m</span>
-              <span>Speed {hud.speedMultiplier ?? 1}x</span>
+          <div className="w-full max-w-[920px] flex items-center justify-between gap-2 text-xs text-[#857E73] px-1">
+            <span className="truncate">{activeGame?.controlsHint}</span>
+            <div className="shrink-0 flex items-center gap-3 sm:gap-4 font-mono-num text-[#ABA396]">
+              <span>{hud.distance ?? 0} m</span>
+              <span>{hud.speedMultiplier ?? 1}x</span>
             </div>
           </div>
+
+          {gameStatus === 'gameover' && endResult && activeGame ? (
+            <EndOverlay
+              gameTitle={activeGame.title}
+              result={endResult}
+              bestScore={activeBestScore}
+              totalKafals={saveState.totalKafals}
+              onRestart={handleRestart}
+              onBackToHub={handleBackToHub}
+            />
+          ) : null}
         </div>
       )}
     </GameShell>
