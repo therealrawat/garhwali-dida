@@ -1,0 +1,505 @@
+import { DIDA_THEME } from '../../shared/dida/theme';
+import { type DidaAnimState, drawDida } from '../../shared/dida/sprite';
+import {
+  DIDA_PIXEL_SIZE,
+  GROUND_Y,
+  LOGICAL_HEIGHT,
+  LOGICAL_WIDTH,
+} from './constants';
+import type { KafalItem, Obstacle, Platform } from './spawner';
+
+export interface Particle {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  size: number;
+  color: string;
+  life: number;
+  maxLife: number;
+}
+
+export interface FloatingText {
+  x: number;
+  y: number;
+  text: string;
+  color: string;
+  life: number;
+  maxLife: number;
+}
+
+export interface RenderState {
+  timeMs: number;
+  scrollDistancePx: number;
+  distanceMeters: number;
+  didaX: number;
+  didaY: number;
+  didaState: DidaAnimState;
+  didaFlash: boolean;
+  obstacles: Obstacle[];
+  platforms: Platform[];
+  kafals: KafalItem[];
+  particles: Particle[];
+  floatingTexts: FloatingText[];
+  shakeX: number;
+  shakeY: number;
+  isIdlePrompt: boolean;
+}
+
+interface SkyColors {
+  top: string;
+  mid: string;
+  horizon: string;
+  sun: string;
+  starAlpha: number;
+}
+
+function getSkyForDistance(meters: number): SkyColors {
+  // Cycle subtly every 600m: Dawn -> Mountain Morning -> Golden Dusk -> Starlit Night
+  const phase = Math.floor((meters / 350) % 4);
+  switch (phase) {
+    case 0:
+      return {
+        top: '#243B6B',
+        mid: '#4B6CA3',
+        horizon: '#F2B880',
+        sun: '#FFE082',
+        starAlpha: 0.15,
+      };
+    case 1:
+      return {
+        top: '#1D4E89',
+        mid: '#4589C4',
+        horizon: '#A8DADC',
+        sun: '#FFF3B0',
+        starAlpha: 0,
+      };
+    case 2:
+      return {
+        top: '#321D47',
+        mid: '#7A2E57',
+        horizon: '#E98A56',
+        sun: '#FF9F43',
+        starAlpha: 0.35,
+      };
+    default:
+      return {
+        top: '#100D23',
+        mid: '#1E1A42',
+        horizon: '#3B2F63',
+        sun: '#F4F8FF',
+        starAlpha: 0.9,
+      };
+  }
+}
+
+export function renderKafalRunner(
+  ctx: CanvasRenderingContext2D,
+  state: RenderState,
+): void {
+  ctx.imageSmoothingEnabled = false;
+  ctx.save();
+  ctx.translate(Math.round(state.shakeX), Math.round(state.shakeY));
+
+  const sky = getSkyForDistance(state.distanceMeters);
+
+  // 1. Banded 16-bit Himalayan Sky
+  ctx.fillStyle = sky.top;
+  ctx.fillRect(0, 0, LOGICAL_WIDTH, 68);
+  ctx.fillStyle = sky.mid;
+  ctx.fillRect(0, 68, LOGICAL_WIDTH, 56);
+  ctx.fillStyle = sky.horizon;
+  ctx.fillRect(0, 124, LOGICAL_WIDTH, GROUND_Y - 124);
+
+  // Stars at dawn/dusk/night
+  if (sky.starAlpha > 0) {
+    ctx.fillStyle = `rgba(255, 246, 229, ${sky.starAlpha})`;
+    for (let i = 0; i < 18; i++) {
+      const sx = (i * 53 + 17) % LOGICAL_WIDTH;
+      const sy = (i * 29 + 11) % 74;
+      const twinkle = ((Math.floor(state.timeMs / 450) + i) % 4 === 0) ? 2 : 1;
+      ctx.fillRect(sx, sy, twinkle, twinkle);
+    }
+  }
+
+  // Sun / Moon Disc
+  ctx.fillStyle = sky.sun;
+  ctx.fillRect(306, 26, 24, 24);
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.25)';
+  ctx.fillRect(302, 22, 32, 32);
+
+  // 2. Parallax Layer 1: Towering Himalayan Snow Peaks (Chaukhamba / Nanda Devi)
+  drawHimalayanPeaks(ctx, state.scrollDistancePx * 0.08);
+
+  // 3. Drifting Pixel Clouds
+  drawClouds(ctx, state.scrollDistancePx * 0.14);
+
+  // 4. Parallax Layer 2: Deodar Pine Ridges + Distant Jhula Pul
+  drawPineRidge(ctx, state.scrollDistancePx * 0.24);
+
+  // 5. Parallax Layer 3: Garhwali Khet Terraces & Pathal Houses
+  drawTerracesAndVillage(ctx, state.scrollDistancePx * 0.48, state.timeMs);
+
+  // 6. Foreground Trail & Stone Retaining Wall
+  drawGroundTrail(ctx, state.scrollDistancePx);
+
+  // 7. Platforms (Machan Wooden Bridges)
+  for (const plat of state.platforms) {
+    drawPlatform(ctx, plat);
+  }
+
+  // 8. Obstacles
+  for (const obs of state.obstacles) {
+    drawObstacle(ctx, obs, state.timeMs);
+  }
+
+  // 9. Kafal Berries
+  for (const item of state.kafals) {
+    if (!item.collected) {
+      drawKafal(ctx, item, state.timeMs);
+    }
+  }
+
+  // 10. Mascot: Garhwali Dida
+  drawDida(ctx, {
+    x: state.didaX,
+    y: state.didaY,
+    pixelSize: DIDA_PIXEL_SIZE,
+    state: state.didaState,
+    timeMs: state.timeMs,
+    flashWhite: state.didaFlash,
+  });
+
+  // 11. Particles & Floating Score Popups
+  for (const p of state.particles) {
+    ctx.fillStyle = p.color;
+    ctx.fillRect(Math.round(p.x), Math.round(p.y), p.size, p.size);
+  }
+
+  for (const ft of state.floatingTexts) {
+    ctx.font = 'bold 9px "Press Start 2P", monospace';
+    ctx.fillStyle = '#160F1D';
+    ctx.fillText(ft.text, Math.round(ft.x) + 1, Math.round(ft.y) + 1);
+    ctx.fillStyle = ft.color;
+    ctx.fillText(ft.text, Math.round(ft.x), Math.round(ft.y));
+  }
+
+  // 12. Idle Ready Banner
+  if (state.isIdlePrompt) {
+    const pulse = Math.floor(state.timeMs / 420) % 2 === 0;
+    ctx.fillStyle = 'rgba(20, 14, 31, 0.72)';
+    ctx.fillRect(62, 68, LOGICAL_WIDTH - 124, 54);
+    ctx.strokeStyle = '#F4B41A';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(63, 69, LOGICAL_WIDTH - 126, 52);
+
+    ctx.textAlign = 'center';
+    ctx.font = 'bold 10px "Press Start 2P", monospace';
+    ctx.fillStyle = '#FFF6E5';
+    ctx.fillText('KAFAL RUNNER', LOGICAL_WIDTH / 2, 88);
+
+    ctx.font = '8px "Press Start 2P", monospace';
+    ctx.fillStyle = pulse ? '#F4B41A' : '#FF8596';
+    ctx.fillText('TAP OR PRESS SPACE', LOGICAL_WIDTH / 2, 108);
+    ctx.textAlign = 'left';
+  }
+
+  ctx.restore();
+}
+
+function drawHimalayanPeaks(ctx: CanvasRenderingContext2D, offset: number): void {
+  const tileW = 192;
+  const shift = Math.floor(offset) % tileW;
+
+  for (let start = -shift; start < LOGICAL_WIDTH + tileW; start += tileW) {
+    // Back blue-grey range
+    const peaks = [
+      { cx: start + 48, peakY: 54, halfW: 66 },
+      { cx: start + 136, peakY: 42, halfW: 78 },
+    ];
+    for (const pk of peaks) {
+      // Mountain triangle in stepped pixel rows for crisp 16-bit look
+      const baseY = 148;
+      for (let y = pk.peakY; y < baseY; y += 3) {
+        const progress = (y - pk.peakY) / (baseY - pk.peakY);
+        const w = Math.max(4, Math.floor(progress * pk.halfW));
+        // Left sunlit snow face
+        ctx.fillStyle = progress < 0.42 ? DIDA_THEME.himalayaSnow : '#7189B0';
+        ctx.fillRect(pk.cx - w, y, w, 3);
+        // Right shaded ridge
+        ctx.fillStyle = progress < 0.36 ? DIDA_THEME.himalayaShade : '#4C628A';
+        ctx.fillRect(pk.cx, y, w, 3);
+      }
+    }
+  }
+}
+
+function drawClouds(ctx: CanvasRenderingContext2D, offset: number): void {
+  const tileW = 240;
+  const shift = Math.floor(offset) % tileW;
+  ctx.fillStyle = 'rgba(255, 246, 229, 0.72)';
+
+  for (let start = -shift; start < LOGICAL_WIDTH + tileW; start += tileW) {
+    // Cloud 1
+    ctx.fillRect(start + 24, 34, 34, 6);
+    ctx.fillRect(start + 30, 28, 20, 6);
+    // Cloud 2
+    ctx.fillRect(start + 138, 48, 28, 5);
+    ctx.fillRect(start + 144, 43, 14, 5);
+  }
+}
+
+function drawPineRidge(ctx: CanvasRenderingContext2D, offset: number): void {
+  const tileW = 128;
+  const shift = Math.floor(offset) % tileW;
+
+  // Solid forest hill base
+  ctx.fillStyle = DIDA_THEME.pineDark;
+  ctx.fillRect(0, 140, LOGICAL_WIDTH, 32);
+
+  for (let start = -shift; start < LOGICAL_WIDTH + tileW; start += tileW) {
+    // Deodar pine silhouettes
+    const treeXs = [10, 28, 48, 72, 92, 114];
+    for (let i = 0; i < treeXs.length; i++) {
+      const tx = start + treeXs[i];
+      const th = i % 2 === 0 ? 22 : 17;
+      const topY = 140 - th;
+      ctx.fillStyle = i % 2 === 0 ? DIDA_THEME.pineDark : DIDA_THEME.pineMid;
+      ctx.fillRect(tx + 4, topY, 2, 4);
+      ctx.fillRect(tx + 2, topY + 4, 6, 5);
+      ctx.fillRect(tx, topY + 9, 10, 6);
+      ctx.fillRect(tx - 2, topY + 15, 14, 7);
+    }
+  }
+}
+
+function drawTerracesAndVillage(
+  ctx: CanvasRenderingContext2D,
+  offset: number,
+  timeMs: number,
+): void {
+  const tileW = 256;
+  const shift = Math.floor(offset) % tileW;
+
+  // Terraced khet bands
+  ctx.fillStyle = DIDA_THEME.terraceDark;
+  ctx.fillRect(0, 158, LOGICAL_WIDTH, 18);
+  ctx.fillStyle = DIDA_THEME.terraceLight;
+  ctx.fillRect(0, 174, LOGICAL_WIDTH, 22);
+
+  for (let start = -shift; start < LOGICAL_WIDTH + tileW; start += tileW) {
+    // Golden millet terrace strip
+    ctx.fillStyle = DIDA_THEME.terraceGold;
+    ctx.fillRect(start + 16, 166, 74, 6);
+    ctx.fillRect(start + 148, 164, 64, 6);
+
+    // Terrace stone retaining ledges
+    ctx.fillStyle = '#5D534A';
+    ctx.fillRect(start + 16, 172, 74, 2);
+    ctx.fillRect(start + 148, 170, 64, 2);
+
+    // Traditional Garhwali Pathal House (Stone + Slate Roof + Carved Wood Balcony)
+    const hx = start + 98;
+    const hy = 136;
+    // Stone walls
+    ctx.fillStyle = '#D9CBB8';
+    ctx.fillRect(hx, hy + 10, 32, 24);
+    ctx.fillStyle = '#A89882';
+    ctx.fillRect(hx + 2, hy + 24, 28, 10);
+    // Deodar carved wooden balcony
+    ctx.fillStyle = DIDA_THEME.deodarWood;
+    ctx.fillRect(hx - 2, hy + 18, 36, 4);
+    ctx.fillRect(hx + 12, hy + 22, 8, 12);
+    // Warm lit window
+    ctx.fillStyle = '#F4B41A';
+    ctx.fillRect(hx + 5, hy + 13, 5, 5);
+    ctx.fillRect(hx + 22, hy + 13, 5, 5);
+    // Pathal slate sloped roof
+    ctx.fillStyle = DIDA_THEME.pathalSlate;
+    ctx.fillRect(hx - 4, hy + 7, 40, 4);
+    ctx.fillRect(hx, hy + 3, 32, 4);
+    ctx.fillRect(hx + 6, hy, 20, 3);
+
+    // Distant Jhula Pul (Suspension Bridge) cables & fluttering flags
+    const bx = start + 196;
+    ctx.fillStyle = '#6B7280';
+    ctx.fillRect(bx, 146, 3, 24);
+    ctx.fillRect(bx + 44, 146, 3, 24);
+    ctx.fillStyle = '#9CA3AF';
+    ctx.fillRect(bx + 3, 152, 41, 2);
+    ctx.fillRect(bx + 3, 162, 41, 2);
+    // Fluttering red/gold temple flags
+    const flutter = Math.floor(timeMs / 240) % 2;
+    ctx.fillStyle = '#E0243C';
+    ctx.fillRect(bx + 12, 154 + flutter, 4, 3);
+    ctx.fillStyle = '#F4B41A';
+    ctx.fillRect(bx + 24, 154 + (1 - flutter), 4, 3);
+    ctx.fillStyle = '#FFF6E5';
+    ctx.fillRect(bx + 36, 154 + flutter, 4, 3);
+  }
+}
+
+function drawGroundTrail(ctx: CanvasRenderingContext2D, offset: number): void {
+  // Lush grass lip
+  ctx.fillStyle = '#4C8C4A';
+  ctx.fillRect(0, GROUND_Y, LOGICAL_WIDTH, 5);
+  ctx.fillStyle = '#72B043';
+  ctx.fillRect(0, GROUND_Y, LOGICAL_WIDTH, 2);
+
+  // Dirt/cobble mountain trail
+  ctx.fillStyle = '#7A5438';
+  ctx.fillRect(0, GROUND_Y + 5, LOGICAL_WIDTH, LOGICAL_HEIGHT - (GROUND_Y + 5));
+  ctx.fillStyle = '#5B3D28';
+  ctx.fillRect(0, GROUND_Y + 22, LOGICAL_WIDTH, LOGICAL_HEIGHT - (GROUND_Y + 22));
+
+  // Scrolling cobble stones & grass tufts
+  const tileW = 48;
+  const shift = Math.floor(offset) % tileW;
+  for (let start = -shift; start < LOGICAL_WIDTH + tileW; start += tileW) {
+    ctx.fillStyle = '#9C7352';
+    ctx.fillRect(start + 6, GROUND_Y + 9, 8, 4);
+    ctx.fillRect(start + 26, GROUND_Y + 14, 10, 4);
+
+    ctx.fillStyle = '#432B1B';
+    ctx.fillRect(start + 14, GROUND_Y + 28, 12, 4);
+    ctx.fillRect(start + 34, GROUND_Y + 34, 8, 4);
+
+    // Grass blade accent
+    ctx.fillStyle = '#72B043';
+    ctx.fillRect(start + 18, GROUND_Y - 2, 2, 2);
+    ctx.fillRect(start + 40, GROUND_Y - 2, 2, 2);
+  }
+}
+
+function drawPlatform(ctx: CanvasRenderingContext2D, plat: Platform): void {
+  const x = Math.round(plat.x);
+  const y = Math.round(plat.y);
+  // Deodar wooden machan deck
+  ctx.fillStyle = '#160F1D';
+  ctx.fillRect(x, y, plat.width, plat.height);
+  ctx.fillStyle = DIDA_THEME.deodarWood;
+  ctx.fillRect(x + 1, y + 1, plat.width - 2, plat.height - 2);
+  ctx.fillStyle = '#A8693B';
+  ctx.fillRect(x + 2, y + 1, plat.width - 4, 3);
+  // Rope lashings
+  ctx.fillStyle = '#F4B41A';
+  ctx.fillRect(x + 6, y + 1, 3, plat.height - 2);
+  ctx.fillRect(x + plat.width - 9, y + 1, 3, plat.height - 2);
+}
+
+function drawObstacle(
+  ctx: CanvasRenderingContext2D,
+  obs: Obstacle,
+  timeMs: number,
+): void {
+  const x = Math.round(obs.x);
+  const y = Math.round(obs.y);
+
+  switch (obs.kind) {
+    case 'boulder': {
+      // Mossy Himalayan stone
+      ctx.fillStyle = '#160F1D';
+      ctx.fillRect(x + 2, y, obs.width - 4, obs.height);
+      ctx.fillRect(x, y + 4, obs.width, obs.height - 4);
+      ctx.fillStyle = '#6A7385';
+      ctx.fillRect(x + 2, y + 2, obs.width - 4, obs.height - 4);
+      ctx.fillStyle = '#8F99AD';
+      ctx.fillRect(x + 4, y + 3, obs.width - 10, 5);
+      // Green moss patch
+      ctx.fillStyle = '#4C8C4A';
+      ctx.fillRect(x + 4, y + 2, 7, 3);
+      break;
+    }
+
+    case 'bush': {
+      // Kilmora thorny barberry bush
+      ctx.fillStyle = '#160F1D';
+      ctx.fillRect(x + 3, y + 2, obs.width - 6, obs.height - 2);
+      ctx.fillRect(x, y + 6, obs.width, obs.height - 6);
+      ctx.fillStyle = '#1E4631';
+      ctx.fillRect(x + 2, y + 4, obs.width - 4, obs.height - 5);
+      ctx.fillStyle = '#2E6B47';
+      ctx.fillRect(x + 4, y + 5, obs.width - 8, 7);
+      // Sharp yellow thorns / spikes
+      ctx.fillStyle = '#F4B41A';
+      ctx.fillRect(x + 5, y, 2, 4);
+      ctx.fillRect(x + 11, y - 1, 2, 5);
+      ctx.fillRect(x + 17, y + 1, 2, 4);
+      break;
+    }
+
+    case 'log': {
+      // Stacked cut deodar logs
+      ctx.fillStyle = '#160F1D';
+      ctx.fillRect(x, y, obs.width, obs.height);
+      ctx.fillStyle = '#6E4022';
+      ctx.fillRect(x + 2, y + 2, obs.width - 4, obs.height - 4);
+      ctx.fillStyle = '#9C6239';
+      ctx.fillRect(x + 2, y + 2, obs.width - 10, 4);
+      // Cut timber rings on right face
+      ctx.fillStyle = '#E5C08D';
+      ctx.fillRect(x + obs.width - 7, y + 3, 5, obs.height - 6);
+      ctx.fillStyle = '#865222';
+      ctx.fillRect(x + obs.width - 5, y + 6, 2, 3);
+      break;
+    }
+
+    case 'crow': {
+      // Swooping Himalayan crow (Kaga)
+      const wingUp = Math.floor((timeMs + obs.bobPhase * 100) / 140) % 2 === 0;
+      const cy = y + (wingUp ? -1 : 1);
+      ctx.fillStyle = '#160F1D';
+      ctx.fillRect(x + 4, cy + 4, 14, 7);
+      ctx.fillRect(x + 1, cy + 5, 5, 4);
+      // Beak
+      ctx.fillStyle = '#F4B41A';
+      ctx.fillRect(x - 2, cy + 6, 3, 2);
+      // Eye
+      ctx.fillStyle = '#FFF6E5';
+      ctx.fillRect(x + 3, cy + 6, 2, 2);
+      // Wing
+      ctx.fillStyle = '#2F364B';
+      if (wingUp) {
+        ctx.fillRect(x + 7, cy - 1, 8, 5);
+      } else {
+        ctx.fillRect(x + 7, cy + 9, 8, 4);
+      }
+      break;
+    }
+  }
+}
+
+function drawKafal(
+  ctx: CanvasRenderingContext2D,
+  item: KafalItem,
+  timeMs: number,
+): void {
+  const bob = Math.round(Math.sin(timeMs * 0.006 + item.bobPhase) * 2.5);
+  const x = Math.round(item.x);
+  const y = Math.round(item.y + bob);
+  const s = item.size;
+
+  // Glow halo for golden Kafal
+  if (item.golden) {
+    ctx.fillStyle = 'rgba(244, 180, 26, 0.28)';
+    ctx.fillRect(x - 2, y - 2, s + 4, s + 4);
+  }
+
+  // Leaf stem
+  ctx.fillStyle = '#72B043';
+  ctx.fillRect(x + 4, y - 2, 4, 2);
+
+  // Dark pixel outline
+  ctx.fillStyle = '#160F1D';
+  ctx.fillRect(x + 1, y, s - 2, s);
+  ctx.fillRect(x, y + 1, s, s - 2);
+
+  // Berry fill
+  ctx.fillStyle = item.golden ? '#F4B41A' : DIDA_THEME.kafalRed;
+  ctx.fillRect(x + 2, y + 1, s - 4, s - 2);
+  ctx.fillRect(x + 1, y + 2, s - 2, s - 4);
+
+  // Highlight drupelet
+  ctx.fillStyle = item.golden ? '#FFF6E5' : DIDA_THEME.kafalHighlight;
+  ctx.fillRect(x + 3, y + 3, 2, 2);
+}

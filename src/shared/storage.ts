@@ -1,0 +1,93 @@
+import type { SaveState } from './types';
+
+const STORAGE_KEY = 'garhwali_dida_save_v1';
+const SAVE_VERSION = 1;
+
+const DEFAULT_SAVE: SaveState = {
+  version: SAVE_VERSION,
+  totalKafals: 0,
+  highScores: {},
+  unlockedGames: ['kafal-runner'],
+  muted: false,
+  lastPlayedGameId: 'kafal-runner',
+};
+
+export function loadSaveState(): SaveState {
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY);
+    if (!raw) return { ...DEFAULT_SAVE, highScores: {}, unlockedGames: [...DEFAULT_SAVE.unlockedGames] };
+    const parsed = JSON.parse(raw) as Partial<SaveState>;
+    return {
+      version: SAVE_VERSION,
+      totalKafals: typeof parsed.totalKafals === 'number' && parsed.totalKafals >= 0 ? Math.floor(parsed.totalKafals) : 0,
+      highScores: parsed.highScores && typeof parsed.highScores === 'object' ? { ...parsed.highScores } : {},
+      unlockedGames:
+        Array.isArray(parsed.unlockedGames) && parsed.unlockedGames.length > 0
+          ? Array.from(new Set(['kafal-runner', ...parsed.unlockedGames]))
+          : ['kafal-runner'],
+      muted: Boolean(parsed.muted),
+      lastPlayedGameId: typeof parsed.lastPlayedGameId === 'string' ? parsed.lastPlayedGameId : 'kafal-runner',
+    };
+  } catch {
+    return { ...DEFAULT_SAVE, highScores: {}, unlockedGames: [...DEFAULT_SAVE.unlockedGames] };
+  }
+}
+
+export function saveSaveState(state: SaveState): void {
+  try {
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  } catch {
+    // Ignore quota/private-mode storage errors gracefully
+  }
+}
+
+export function addKafals(amount: number): SaveState {
+  const current = loadSaveState();
+  const next: SaveState = {
+    ...current,
+    totalKafals: Math.max(0, current.totalKafals + Math.floor(amount)),
+  };
+  saveSaveState(next);
+  return next;
+}
+
+export function updateHighScore(gameId: string, score: number): { state: SaveState; isNewHighScore: boolean } {
+  const current = loadSaveState();
+  const prevBest = current.highScores[gameId] ?? 0;
+  const cleanScore = Math.max(0, Math.floor(score));
+  const isNewHighScore = cleanScore > prevBest;
+  const next: SaveState = {
+    ...current,
+    highScores: {
+      ...current.highScores,
+      [gameId]: Math.max(prevBest, cleanScore),
+    },
+  };
+  saveSaveState(next);
+  return { state: next, isNewHighScore };
+}
+
+export function setMutedPreference(muted: boolean): SaveState {
+  const current = loadSaveState();
+  const next: SaveState = { ...current, muted };
+  saveSaveState(next);
+  return next;
+}
+
+export function unlockGame(gameId: string): SaveState {
+  const current = loadSaveState();
+  if (current.unlockedGames.includes(gameId)) return current;
+  const next: SaveState = {
+    ...current,
+    unlockedGames: [...current.unlockedGames, gameId],
+  };
+  saveSaveState(next);
+  return next;
+}
+
+export function setLastPlayedGame(gameId: string): SaveState {
+  const current = loadSaveState();
+  const next: SaveState = { ...current, lastPlayedGameId: gameId };
+  saveSaveState(next);
+  return next;
+}

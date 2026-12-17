@@ -1,0 +1,70 @@
+@import "tailwindcss";
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+    height: 100dvh;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    overscroll-behavior: none;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: manipulation;
+  }
+}
+
+.font-pixel {
+  font-family: "Press Start 2P", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+.font-retro {
+  font-family: "VT323", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+/* Crisp pixel-art canvas scaling */
+.pixelated {
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+/* Aipan-inspired border & retro arcade bevel utilities */
+.aipan-frame {
+  border: 3px solid #fff6e5;
+  box-shadow:
+    0 0 0 3px #8c1c24,
+    0 6px 0 3px #0d0814;
+}
+
+.pixel-btn {
+  border: 2px solid #fff6e5;
+  box-shadow: 0 4px 0 #0d0814;
+  transition: transform 60ms steps(2), box-shadow 60ms steps(2), background-color 120ms ease;
+}
+
+.pixel-btn:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 #0d0814;
+}
+
+.aipan-dots {
+  background-image: radial-gradient(#fff6e5 1.5px, transparent 1.5px);
+  background-size: 10px 10px;
+}
+
+@keyframes floatSlow {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+.animate-float-slow {
+  animation: floatSlow 2.4s steps(4) infinite;
+}
