@@ -18,6 +18,12 @@ export const HubOverlay: React.FC<HubOverlayProps> = ({
 }) => {
   const playableGames = games.filter((g) => g.status === 'playable');
   const upcomingGames = games.filter((g) => g.status === 'coming-soon');
+  const featuredGame =
+    playableGames.find(
+      (g) =>
+        g.id === saveState.lastPlayedGameId &&
+        ((g.unlockKafals ?? 0) === 0 || saveState.unlockedGames.includes(g.id)),
+    ) ?? playableGames[0];
 
   return (
     <div className="w-full h-full overflow-y-auto px-4 py-6 sm:px-6 sm:py-8 flex flex-col items-center">
@@ -33,28 +39,29 @@ export const HubOverlay: React.FC<HubOverlayProps> = ({
               Garhwali Dida
             </h1>
             <p className="text-sm sm:text-base text-[#ABA396] mt-1">
-              Run terraced Himalayan trails and carve Auli slopes
+              Run Himalayan trails, carve Auli snow, and climb shrine steps
             </p>
           </div>
         </section>
 
         {/* Active Playable Trails */}
         <section className="flex flex-col gap-4">
-          {playableGames.map((game, index) => {
+          {playableGames.map((game) => {
             const unlockCost = game.unlockKafals ?? 0;
             const isUnlocked =
               unlockCost === 0 || saveState.unlockedGames.includes(game.id);
             const canAfford = saveState.totalKafals >= unlockCost;
             const best = saveState.highScores[game.id] ?? 0;
-            const isPrimary = index === 0;
+            const isFeatured = game.id === featuredGame?.id && isUnlocked;
 
             return (
               <article
                 key={game.id}
-                className={`${isPrimary && isUnlocked
+                className={`${
+                  isFeatured
                     ? 'aipan-stage'
                     : 'border border-[#EFE9DE]/12'
-                  } rounded-xl bg-[#1D1B18] p-4 sm:p-6 flex flex-col gap-4`}
+                } rounded-xl bg-[#1D1B18] p-4 sm:p-6 flex flex-col gap-4`}
               >
                 <div className="flex flex-wrap items-start justify-between gap-4">
                   <div className="min-w-0 flex-1">
@@ -101,7 +108,11 @@ export const HubOverlay: React.FC<HubOverlayProps> = ({
                     <button
                       type="button"
                       onClick={() => onSelectGame(game)}
-                      className="ui-control h-11 px-5 rounded-lg bg-[#9E2A2B] hover:bg-[#B23334] flex items-center justify-center gap-2 text-sm font-medium text-[#EFE9DE] cursor-pointer shrink-0"
+                      className={`ui-control h-11 px-5 rounded-lg flex items-center justify-center gap-2 text-sm font-medium text-[#EFE9DE] cursor-pointer shrink-0 ${
+                        isFeatured
+                          ? 'bg-[#9E2A2B] hover:bg-[#B23334]'
+                          : 'bg-[#272420] hover:bg-[#312D28] border border-[#EFE9DE]/12'
+                      }`}
                     >
                       <PlayIcon className="w-4 h-4" />
                       <span>Play {game.title}</span>
@@ -110,10 +121,10 @@ export const HubOverlay: React.FC<HubOverlayProps> = ({
                     <button
                       type="button"
                       onClick={() => onUnlockGame(game)}
-                      className="ui-control h-11 px-5 rounded-lg bg-[#EFE9DE] hover:bg-[#fff6e5] flex items-center justify-center gap-2 text-sm font-medium text-[#161513] cursor-pointer shrink-0"
+                      className="ui-control h-11 px-5 rounded-lg bg-[#EFE9DE] hover:bg-[#DED7CA] flex items-center justify-center gap-2 text-sm font-medium text-[#161513] cursor-pointer shrink-0"
                     >
                       <KafalIcon className="w-4 h-4" />
-                      <span>Unlock for {unlockCost} kafals</span>
+                      <span>Unlock for {unlockCost.toLocaleString()} kafals</span>
                     </button>
                   ) : (
                     <div className="h-11 px-4 rounded-lg bg-[#272420] border border-[#EFE9DE]/10 flex items-center justify-center gap-2 text-xs font-mono-num text-[#ABA396] shrink-0">
@@ -179,7 +190,7 @@ export const HubOverlay: React.FC<HubOverlayProps> = ({
             href="https://instagram.com/lowwhiskey"
             target="_blank"
             rel="noopener noreferrer"
-            className="text-[#ABA396] hover:text-[#EFE9DE] underline underline-offset-4 decoration-[#EFE9DE]/20 hover:decoration-[#9E2A2B] transition-colors"
+            className="ui-control inline-block rounded text-[#ABA396] hover:text-[#EFE9DE] underline underline-offset-4 decoration-[#EFE9DE]/20 hover:decoration-[#9E2A2B]"
           >
             @lowwhiskey
           </a>

@@ -282,6 +282,32 @@ class RetroAudioEngine {
     this.playTone(170, 52, 0.2, 'sawtooth', 0.085, 0);
     this.playTone(110, 42, 0.24, 'triangle', 0.08, 0.02);
   }
+
+  public hop(): void {
+    this.playTone(330, 580, 0.085, 'triangle', 0.065);
+  }
+
+  public springBounce(): void {
+    this.playTone(440, 880, 0.14, 'square', 0.055, 0);
+    this.playTone(659.25, 1174.66, 0.16, 'triangle', 0.06, 0.05);
+  }
+
+  public crumble(): void {
+    this.playTone(190, 95, 0.09, 'sawtooth', 0.06, 0);
+    this.playTone(130, 65, 0.08, 'square', 0.045, 0.04);
+  }
+
+  public garlandBoost(): void {
+    const notes = [523.25, 659.25, 783.99, 1046.5, 1318.51, 1567.98];
+    notes.forEach((freq, i) => {
+      this.playTone(freq, freq * 1.04, 0.08, 'square', 0.055, i * 0.04);
+    });
+  }
+
+  public eagleWhoosh(): void {
+    this.playTone(520, 220, 0.12, 'triangle', 0.075, 0);
+    this.playTone(392, 740, 0.1, 'square', 0.055, 0.05);
+  }
 }
 
 export const sfx = new RetroAudioEngine();

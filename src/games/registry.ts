@@ -1,5 +1,6 @@
 import type { GameModule } from '../shared/types';
 import { auliDownhillModule } from './auli-downhill';
+import { ghughutiAscentModule } from './ghughuti-ascent';
 import { kafalRunnerModule } from './kafal-runner';
 
 const noopController = {
@@ -13,20 +14,7 @@ const noopController = {
 export const GAME_REGISTRY: GameModule[] = [
   kafalRunnerModule,
   auliDownhillModule,
-  {
-    id: 'ghughuti-ascent',
-    title: "Ghughuti's Ascent",
-    garhwaliSubtitle: 'Temple step climber',
-    description: 'Climb terraced stone chaukhat stairs ahead of the rising valley mist.',
-    badge: 'Upcoming',
-    status: 'coming-soon',
-    unlockKafals: 250,
-    accentColor: '#9E2A2B',
-    controlsHint: 'Tap left or right to leap steps',
-    logicalWidth: 384,
-    logicalHeight: 240,
-    mount: () => noopController,
-  },
+  ghughutiAscentModule,
   {
     id: 'aipan-brick-breaker',
     title: 'Aipan Breaker',

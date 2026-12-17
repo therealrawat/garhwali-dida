@@ -8,7 +8,9 @@ export type DidaAnimState =
   | 'hurt'
   | 'ski'
   | 'ski-left'
-  | 'ski-right';
+  | 'ski-right'
+  | 'climb-up'
+  | 'climb-fall';
 
 export const DIDA_GRID_WIDTH = 16;
 export const DIDA_GRID_HEIGHT = 20;
@@ -293,6 +295,52 @@ const FRAME_SKI_RIGHT: string[] = [
   '....bbbbbbbbbbbb',
 ];
 
+const FRAME_CLIMB_UP: string[] = [
+  '.....OOOOOO.....',
+  '....OTTTTTTO....',
+  '...OTTRRRRRO....',
+  '...OGGGGGGGGO...',
+  '...OOOOOOOOOO...',
+  '...OHHSSSSSSSO..',
+  '...OHSSESESSSO..',
+  '...OOHSHHHHSSO..',
+  '....OSSSSsSSO...',
+  '.OOO.OOOOOOO.OO.',
+  'OLBLOVVVVKKVOSSO',
+  'OBFBOOVrVVKKOOK.',
+  'OBbBOVVVVVVOO...',
+  'OBBBOOVVVVO.RR..',
+  '.OOOBOVVVVO..RG.',
+  '....OOVVVVO..R..',
+  '...OPPP..OPPO...',
+  '...OZZO...OZZO..',
+  '...OOO.....OOO..',
+  '................',
+];
+
+const FRAME_CLIMB_FALL: string[] = [
+  '....OOOOOO...R..',
+  '...OTTTTTTO..RG.',
+  '..OTTRRRRRO.RR..',
+  '..OGGGGGGGGO....',
+  '..OOOOOOOOOO....',
+  '...OHHSSSSSSSO..',
+  '...OHSSESESSSO..',
+  '...OOHSHHHHSSO..',
+  '....OSSSSsSSO...',
+  '.OOO.OOOOOOO....',
+  'OLBLOVVVVKKVO...',
+  'OBFBOOVrVVKKSSO.',
+  'OBbBOVVVVVVOO...',
+  'OBBBOOVVVVO.....',
+  '.OOOBOVVVVO.....',
+  '....OOVVVVO.....',
+  '....OPPOOPPO....',
+  '....OZZOOZZO....',
+  '....OOO..OOO....',
+  '................',
+];
+
 export interface DrawDidaOptions {
   x: number;
   y: number;
@@ -326,6 +374,10 @@ function selectFrame(state: DidaAnimState, timeMs: number): string[] {
       return FRAME_SKI_LEFT;
     case 'ski-right':
       return FRAME_SKI_RIGHT;
+    case 'climb-up':
+      return FRAME_CLIMB_UP;
+    case 'climb-fall':
+      return FRAME_CLIMB_FALL;
   }
 }
 
