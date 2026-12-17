@@ -5,6 +5,7 @@ import {
   addKafals,
   loadSaveState,
   setLastPlayedGame,
+  unlockGameWithKafals,
   updateHighScore,
 } from './shared/storage';
 import type {
@@ -48,6 +49,11 @@ export const App: React.FC = () => {
 
   const handleSelectGame = useCallback((game: GameModule) => {
     if (game.status !== 'playable') return;
+    const current = loadSaveState();
+    const cost = game.unlockKafals ?? 0;
+    if (cost > 0 && !current.unlockedGames.includes(game.id)) {
+      return;
+    }
     sfx.unlock();
     sfx.click();
     const updated = setLastPlayedGame(game.id);
@@ -63,6 +69,16 @@ export const App: React.FC = () => {
     });
     setGameStatus('idle');
     setScreen('game');
+  }, []);
+
+  const handleUnlockGame = useCallback((game: GameModule) => {
+    const cost = game.unlockKafals ?? 0;
+    sfx.unlock();
+    const { state, unlocked } = unlockGameWithKafals(game.id, cost);
+    setSaveState(state);
+    if (unlocked) {
+      sfx.milestone();
+    }
   }, []);
 
   const handleBackToHub = useCallback(() => {
@@ -187,7 +203,13 @@ export const App: React.FC = () => {
       }
 
       if (
-        (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') &&
+        (e.code === 'Space' ||
+          e.code === 'ArrowUp' ||
+          e.code === 'KeyW' ||
+          e.code === 'ArrowLeft' ||
+          e.code === 'ArrowRight' ||
+          e.code === 'KeyA' ||
+          e.code === 'KeyD') &&
         gameStatus === 'idle'
       ) {
         setGameStatus('playing');
@@ -242,6 +264,7 @@ export const App: React.FC = () => {
           games={GAME_REGISTRY}
           saveState={saveState}
           onSelectGame={handleSelectGame}
+          onUnlockGame={handleUnlockGame}
         />
       ) : (
         <div className="relative w-full h-full flex flex-col items-center justify-center p-2 sm:p-4 gap-2 sm:gap-3">

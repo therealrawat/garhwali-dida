@@ -1,6 +1,14 @@
 import { DIDA_THEME } from './theme';
 
-export type DidaAnimState = 'idle' | 'run' | 'jump' | 'fall' | 'hurt';
+export type DidaAnimState =
+  | 'idle'
+  | 'run'
+  | 'jump'
+  | 'fall'
+  | 'hurt'
+  | 'ski'
+  | 'ski-left'
+  | 'ski-right';
 
 export const DIDA_GRID_WIDTH = 16;
 export const DIDA_GRID_HEIGHT = 20;
@@ -216,6 +224,75 @@ const FRAME_HURT: string[] = [
   '................',
 ];
 
+const FRAME_SKI_STRAIGHT: string[] = [
+  '.....OOOOOO.....',
+  '....OTTTTTTO....',
+  '...OTTRRRRRO....',
+  '...OGGGGGGGGO...',
+  '...OOOOOOOOOO...',
+  '...OHHSSSSSSSO..',
+  '...OHSSESESSSO..',
+  '...OOHSHHHHSSO..',
+  '....OSSSSsSSO...',
+  '..RRRROOOOOOO...',
+  '.RRLBLOVVVVKKO..',
+  'R.OBFBOOVrVVKKO.',
+  '..OBbBOVVVVVSSO.',
+  '..OBBBOOVVVVOO..',
+  '...OOOBOVVVVO...',
+  '.....OOVVVVO....',
+  '....OPPOOPPO....',
+  '....OZZOOZZO....',
+  '..BBBBBBBBBBBB..',
+  '.bbbbbbbbbbbb...',
+];
+
+const FRAME_SKI_LEFT: string[] = [
+  '....OOOOOO......',
+  '...OTTTTTTO.....',
+  '..OTTRRRRRO.....',
+  '..OGGGGGGGGO....',
+  '..OOOOOOOOOO....',
+  '..OHHSSSSSSSO...',
+  '..OHSSESESSSO...',
+  '..OOHSHHHHSSO...',
+  '...OSSSSsSSO....',
+  '...OOOOOOORRRR..',
+  '..OLBLOVVKKO.RR.',
+  '..OBFBOOVrVKO...',
+  '..OBbBOVVVSSO...',
+  '..OBBBOOVVOO....',
+  '...OOOBOVVO.....',
+  '....OOVVVVO.....',
+  '...OPPOOPPO.....',
+  '..OZZOOZZO......',
+  'BBBBBBBBBBBB....',
+  'bbbbbbbbbbbb....',
+];
+
+const FRAME_SKI_RIGHT: string[] = [
+  '......OOOOOO....',
+  '.....OTTTTTTO...',
+  '.....OTTRRRRRO..',
+  '....OGGGGGGGGO..',
+  '....OOOOOOOOOO..',
+  '...OHHSSSSSSSO..',
+  '...OHSSESESSSO..',
+  '...OOHSHHHHSSO..',
+  '....OSSSSsSSO...',
+  '.RRRR.OOOOOOO...',
+  'RR.OLBLOVVVKKO..',
+  '...OBFBOOVrVVKO.',
+  '...OBbBOVVVVSSO.',
+  '...OBBBOOVVVOO..',
+  '....OOOBOVVVO...',
+  '.....OOVVVVO....',
+  '.....OPPOOPPO...',
+  '......OZZOOZZO..',
+  '....BBBBBBBBBBBB',
+  '....bbbbbbbbbbbb',
+];
+
 export interface DrawDidaOptions {
   x: number;
   y: number;
@@ -243,6 +320,12 @@ function selectFrame(state: DidaAnimState, timeMs: number): string[] {
       return FRAME_FALL;
     case 'hurt':
       return FRAME_HURT;
+    case 'ski':
+      return FRAME_SKI_STRAIGHT;
+    case 'ski-left':
+      return FRAME_SKI_LEFT;
+    case 'ski-right':
+      return FRAME_SKI_RIGHT;
   }
 }
 

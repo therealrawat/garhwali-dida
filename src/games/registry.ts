@@ -1,4 +1,5 @@
 import type { GameModule } from '../shared/types';
+import { auliDownhillModule } from './auli-downhill';
 import { kafalRunnerModule } from './kafal-runner';
 
 const noopController = {
@@ -11,20 +12,7 @@ const noopController = {
 
 export const GAME_REGISTRY: GameModule[] = [
   kafalRunnerModule,
-  {
-    id: 'auli-downhill',
-    title: 'Auli Downhill',
-    garhwaliSubtitle: 'Bugyal ski slalom',
-    description: 'Carve snowy Auli meadows between deodar pines and slalom gates.',
-    badge: 'Upcoming',
-    status: 'coming-soon',
-    unlockKafals: 100,
-    accentColor: '#9E2A2B',
-    controlsHint: 'Swipe left or right to carve',
-    logicalWidth: 384,
-    logicalHeight: 240,
-    mount: () => noopController,
-  },
+  auliDownhillModule,
   {
     id: 'ghughuti-ascent',
     title: "Ghughuti's Ascent",

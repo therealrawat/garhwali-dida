@@ -126,6 +126,31 @@ class RetroAudioEngine {
       this.playTone(freq, freq * 0.96, 0.14, 'triangle', 0.08, i * 0.12);
     });
   }
+
+  public carve(): void {
+    this.playTone(210, 150, 0.045, 'triangle', 0.032);
+  }
+
+  public gate(): void {
+    this.playTone(587.33, 587.33, 0.055, 'square', 0.055, 0);
+    this.playTone(880.0, 987.77, 0.08, 'square', 0.06, 0.05);
+  }
+
+  public chaiBoost(): void {
+    const notes = [523.25, 659.25, 783.99, 1046.5, 1318.51];
+    notes.forEach((freq, i) => {
+      this.playTone(freq, freq * 1.02, 0.075, 'triangle', 0.07, i * 0.045);
+    });
+  }
+
+  public rampLaunch(): void {
+    this.playTone(240, 740, 0.16, 'triangle', 0.075);
+  }
+
+  public snowCrash(): void {
+    this.playTone(170, 52, 0.2, 'sawtooth', 0.085, 0);
+    this.playTone(110, 42, 0.24, 'triangle', 0.08, 0.02);
+  }
 }
 
 export const sfx = new RetroAudioEngine();

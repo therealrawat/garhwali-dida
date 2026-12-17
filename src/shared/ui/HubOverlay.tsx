@@ -7,16 +7,17 @@ interface HubOverlayProps {
   games: GameModule[];
   saveState: SaveState;
   onSelectGame: (game: GameModule) => void;
+  onUnlockGame: (game: GameModule) => void;
 }
 
 export const HubOverlay: React.FC<HubOverlayProps> = ({
   games,
   saveState,
   onSelectGame,
+  onUnlockGame,
 }) => {
-  const featuredGame = games.find((g) => g.status === 'playable') ?? games[0];
-  const upcomingGames = games.filter((g) => g.id !== featuredGame.id);
-  const featuredBest = saveState.highScores[featuredGame.id] ?? 0;
+  const playableGames = games.filter((g) => g.status === 'playable');
+  const upcomingGames = games.filter((g) => g.status === 'coming-soon');
 
   return (
     <div className="w-full h-full overflow-y-auto px-4 py-6 sm:px-6 sm:py-8 flex flex-col items-center">
@@ -32,53 +33,102 @@ export const HubOverlay: React.FC<HubOverlayProps> = ({
               Garhwali Dida
             </h1>
             <p className="text-sm sm:text-base text-[#ABA396] mt-1">
-              Run terraced Himalayan trails and gather wild kafals
+              Run terraced Himalayan trails and carve Auli slopes
             </p>
           </div>
         </section>
 
-        {/* Featured Playable Game Card (Signature Aipan Stage Rule) */}
-        <section className="aipan-stage rounded-xl bg-[#1D1B18] p-5 sm:p-6 flex flex-col gap-5">
-          <div className="flex flex-wrap items-start justify-between gap-4">
-            <div className="min-w-0 flex-1">
-              <div className="flex items-center gap-2 text-xs text-[#ABA396] mb-2">
-                <span className="w-2 h-2 rounded-full bg-[#4CC38A]" aria-hidden="true" />
-                <span>{featuredGame.garhwaliSubtitle}</span>
-              </div>
-              <h2 className="text-lg sm:text-xl font-medium text-[#EFE9DE]">
-                {featuredGame.title}
-              </h2>
-              <p className="text-sm text-[#ABA396] mt-2 leading-relaxed max-w-lg">
-                {featuredGame.description}
-              </p>
-            </div>
+        {/* Active Playable Trails */}
+        <section className="flex flex-col gap-4">
+          {playableGames.map((game, index) => {
+            const unlockCost = game.unlockKafals ?? 0;
+            const isUnlocked =
+              unlockCost === 0 || saveState.unlockedGames.includes(game.id);
+            const canAfford = saveState.totalKafals >= unlockCost;
+            const best = saveState.highScores[game.id] ?? 0;
+            const isPrimary = index === 0;
 
-            <div className="shrink-0 text-left sm:text-right">
-              <div className="text-xs text-[#857E73]">Personal best</div>
-              <div className="font-mono-num text-xl font-medium text-[#EFE9DE] mt-1">
-                {featuredBest.toLocaleString()}
-              </div>
-            </div>
-          </div>
+            return (
+              <article
+                key={game.id}
+                className={`${
+                  isPrimary && isUnlocked
+                    ? 'aipan-stage'
+                    : 'border border-[#EFE9DE]/12'
+                } rounded-xl bg-[#1D1B18] p-4 sm:p-6 flex flex-col gap-4`}
+              >
+                <div className="flex flex-wrap items-start justify-between gap-4">
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-2 text-xs text-[#ABA396] mb-2">
+                      <span
+                        className={`w-2 h-2 rounded-full ${
+                          isUnlocked ? 'bg-[#4CC38A]' : 'bg-[#857E73]'
+                        }`}
+                        aria-hidden="true"
+                      />
+                      <span>{game.garhwaliSubtitle}</span>
+                    </div>
+                    <h2 className="text-lg sm:text-xl font-medium text-[#EFE9DE]">
+                      {game.title}
+                    </h2>
+                    <p className="text-sm text-[#ABA396] mt-2 leading-relaxed max-w-lg">
+                      {game.description}
+                    </p>
+                  </div>
 
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-4 border-t border-[#EFE9DE]/10">
-            <div className="flex flex-wrap items-center gap-2 text-xs text-[#857E73]">
-              <span className="kbd-cap">Space</span>
-              <span>or tap to jump</span>
-              <span className="text-[#857E73]/50" aria-hidden="true">/</span>
-              <span className="kbd-cap">S</span>
-              <span>or swipe down to drop</span>
-            </div>
+                  {isUnlocked ? (
+                    <div className="shrink-0 text-left sm:text-right">
+                      <div className="text-xs text-[#857E73]">Personal best</div>
+                      <div className="font-mono-num text-xl font-medium text-[#EFE9DE] mt-1">
+                        {best.toLocaleString()}
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="shrink-0 text-left sm:text-right">
+                      <div className="text-xs text-[#857E73]">Unlock cost</div>
+                      <div className="font-mono-num text-base font-medium text-[#EFE9DE] flex items-center gap-2 mt-1">
+                        <KafalIcon className="w-4 h-4" />
+                        <span>{unlockCost.toLocaleString()}</span>
+                      </div>
+                    </div>
+                  )}
+                </div>
 
-            <button
-              type="button"
-              onClick={() => onSelectGame(featuredGame)}
-              className="ui-control h-11 px-5 rounded-lg bg-[#9E2A2B] hover:bg-[#B23334] flex items-center justify-center gap-2 text-sm font-medium text-[#EFE9DE] cursor-pointer shrink-0"
-            >
-              <PlayIcon className="w-4 h-4" />
-              <span>Play {featuredGame.title}</span>
-            </button>
-          </div>
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-4 border-t border-[#EFE9DE]/10">
+                  <span className="text-xs text-[#857E73]">
+                    {game.controlsHint}
+                  </span>
+
+                  {isUnlocked ? (
+                    <button
+                      type="button"
+                      onClick={() => onSelectGame(game)}
+                      className="ui-control h-11 px-5 rounded-lg bg-[#9E2A2B] hover:bg-[#B23334] flex items-center justify-center gap-2 text-sm font-medium text-[#EFE9DE] cursor-pointer shrink-0"
+                    >
+                      <PlayIcon className="w-4 h-4" />
+                      <span>Play {game.title}</span>
+                    </button>
+                  ) : canAfford ? (
+                    <button
+                      type="button"
+                      onClick={() => onUnlockGame(game)}
+                      className="ui-control h-11 px-5 rounded-lg bg-[#EFE9DE] hover:bg-[#fff6e5] flex items-center justify-center gap-2 text-sm font-medium text-[#161513] cursor-pointer shrink-0"
+                    >
+                      <KafalIcon className="w-4 h-4" />
+                      <span>Unlock for {unlockCost} kafals</span>
+                    </button>
+                  ) : (
+                    <div className="h-11 px-4 rounded-lg bg-[#272420] border border-[#EFE9DE]/10 flex items-center justify-center gap-2 text-xs font-mono-num text-[#ABA396] shrink-0">
+                      <LockIcon className="w-4 h-4 text-[#857E73]" />
+                      <span>
+                        {saveState.totalKafals.toLocaleString()} / {unlockCost.toLocaleString()} kafals
+                      </span>
+                    </div>
+                  )}
+                </div>
+              </article>
+            );
+          })}
         </section>
 
         {/* Upcoming Village Trails (Subordinate Compact List) */}

@@ -85,6 +85,26 @@ export function unlockGame(gameId: string): SaveState {
   return next;
 }
 
+export function unlockGameWithKafals(
+  gameId: string,
+  cost: number,
+): { state: SaveState; unlocked: boolean } {
+  const current = loadSaveState();
+  if (current.unlockedGames.includes(gameId)) {
+    return { state: current, unlocked: true };
+  }
+  if (current.totalKafals < cost) {
+    return { state: current, unlocked: false };
+  }
+  const next: SaveState = {
+    ...current,
+    totalKafals: current.totalKafals - cost,
+    unlockedGames: [...current.unlockedGames, gameId],
+  };
+  saveSaveState(next);
+  return { state: next, unlocked: true };
+}
+
 export function setLastPlayedGame(gameId: string): SaveState {
   const current = loadSaveState();
   const next: SaveState = { ...current, lastPlayedGameId: gameId };
