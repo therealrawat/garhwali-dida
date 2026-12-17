@@ -2,24 +2,65 @@ import { loadSaveState, setMutedPreference } from './storage';
 
 class RetroAudioEngine {
   private ctx: AudioContext | null = null;
+  private masterGain: GainNode | null = null;
   private muted: boolean;
+  private gestureHooked = false;
 
   constructor() {
     this.muted = loadSaveState().muted;
+    this.hookGlobalUnlock();
   }
 
-  private ensureContext(): AudioContext | null {
-    if (this.muted) return null;
+  private hookGlobalUnlock(): void {
+    if (typeof window === 'undefined' || this.gestureHooked) return;
+    this.gestureHooked = true;
+
+    const onFirstGesture = () => {
+      if (!this.muted) {
+        this.unlock();
+      }
+      if (this.ctx && this.ctx.state === 'running') {
+        window.removeEventListener('pointerdown', onFirstGesture, true);
+        window.removeEventListener('touchstart', onFirstGesture, true);
+        window.removeEventListener('keydown', onFirstGesture, true);
+      }
+    };
+
+    window.addEventListener('pointerdown', onFirstGesture, {
+      capture: true,
+      passive: true,
+    });
+    window.addEventListener('touchstart', onFirstGesture, {
+      capture: true,
+      passive: true,
+    });
+    window.addEventListener('keydown', onFirstGesture, {
+      capture: true,
+      passive: true,
+    });
+
+    document.addEventListener('visibilitychange', () => {
+      if (!this.ctx) return;
+      if (document.hidden && this.ctx.state === 'running') {
+        void this.ctx.suspend().catch(() => {});
+      } else if (!document.hidden && !this.muted && this.ctx.state === 'suspended') {
+        void this.ctx.resume().catch(() => {});
+      }
+    });
+  }
+
+  private getOrCreateContext(): AudioContext | null {
     if (typeof window === 'undefined') return null;
     if (!this.ctx) {
       const AudioCtx =
         window.AudioContext ||
-        (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+        (window as unknown as { webkitAudioContext?: typeof AudioContext })
+          .webkitAudioContext;
       if (!AudioCtx) return null;
       this.ctx = new AudioCtx();
-    }
-    if (this.ctx.state === 'suspended') {
-      void this.ctx.resume().catch(() => {});
+      this.masterGain = this.ctx.createGain();
+      this.masterGain.gain.value = this.muted ? 0 : 1;
+      this.masterGain.connect(this.ctx.destination);
     }
     return this.ctx;
   }
@@ -31,18 +72,89 @@ class RetroAudioEngine {
   public setMuted(muted: boolean): void {
     this.muted = muted;
     setMutedPreference(muted);
+    if (this.ctx && this.masterGain) {
+      this.masterGain.gain.setValueAtTime(muted ? 0 : 1, this.ctx.currentTime);
+      if (muted && this.ctx.state === 'running') {
+        void this.ctx.suspend().catch(() => {});
+      } else if (!muted && this.ctx.state === 'suspended') {
+        void this.ctx.resume().catch(() => {});
+      }
+    }
   }
 
   public toggleMute(): boolean {
     this.setMuted(!this.muted);
     if (!this.muted) {
+      this.unlock();
       this.click();
     }
     return this.muted;
   }
 
   public unlock(): void {
-    this.ensureContext();
+    if (this.muted) return;
+    const ctx = this.getOrCreateContext();
+    if (!ctx) return;
+
+    if (this.masterGain) {
+      this.masterGain.gain.setValueAtTime(1, ctx.currentTime);
+    }
+
+    if (ctx.state === 'suspended') {
+      void ctx.resume().catch(() => {});
+    }
+
+    // Play a 1-sample silent buffer to unlock iOS/Android Safari Web Audio hardware
+    try {
+      const buffer = ctx.createBuffer(1, 1, 22050);
+      const source = ctx.createBufferSource();
+      source.buffer = buffer;
+      source.connect(ctx.destination);
+      source.start(0);
+    } catch {
+      // Ignore if buffer playback is not needed/permitted
+    }
+  }
+
+  private scheduleTone(
+    ctx: AudioContext,
+    freqStart: number,
+    freqEnd: number,
+    durationSec: number,
+    type: OscillatorType,
+    volume: number,
+    delaySec: number,
+  ): void {
+    if (this.muted || !this.masterGain) return;
+
+    const now = ctx.currentTime + delaySec;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+
+    osc.type = type;
+    osc.frequency.setValueAtTime(Math.max(20, freqStart), now);
+    if (freqEnd !== freqStart) {
+      osc.frequency.exponentialRampToValueAtTime(
+        Math.max(20, freqEnd),
+        now + durationSec,
+      );
+    }
+
+    const attack = Math.min(0.008, durationSec * 0.25);
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(volume, now + attack);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + durationSec);
+
+    osc.connect(gain);
+    gain.connect(this.masterGain);
+
+    osc.onended = () => {
+      osc.disconnect();
+      gain.disconnect();
+    };
+
+    osc.start(now);
+    osc.stop(now + durationSec + 0.015);
   }
 
   private playTone(
@@ -53,28 +165,40 @@ class RetroAudioEngine {
     volume = 0.08,
     delaySec = 0,
   ): void {
-    const ctx = this.ensureContext();
+    if (this.muted) return;
+    const ctx = this.getOrCreateContext();
     if (!ctx) return;
 
-    const now = ctx.currentTime + delaySec;
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-
-    osc.type = type;
-    osc.frequency.setValueAtTime(freqStart, now);
-    if (freqEnd !== freqStart) {
-      osc.frequency.exponentialRampToValueAtTime(Math.max(20, freqEnd), now + durationSec);
+    if (ctx.state === 'running') {
+      this.scheduleTone(
+        ctx,
+        freqStart,
+        freqEnd,
+        durationSec,
+        type,
+        volume,
+        delaySec,
+      );
+      return;
     }
 
-    gain.gain.setValueAtTime(0.0001, now);
-    gain.gain.linearRampToValueAtTime(volume, now + 0.008);
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + durationSec);
-
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-
-    osc.start(now);
-    osc.stop(now + durationSec + 0.01);
+    // Resume first so scheduled timestamps use live currentTime instead of frozen 0
+    void ctx
+      .resume()
+      .then(() => {
+        if (!this.muted && ctx.state === 'running') {
+          this.scheduleTone(
+            ctx,
+            freqStart,
+            freqEnd,
+            durationSec,
+            type,
+            volume,
+            delaySec,
+          );
+        }
+      })
+      .catch(() => {});
   }
 
   public click(): void {
@@ -120,10 +244,17 @@ class RetroAudioEngine {
     this.playTone(150, 50, 0.24, 'square', 0.06, 0.03);
   }
 
-  public gameOver(): void {
+  public gameOver(delayOffsetSec = 0): void {
     const notes = [392.0, 349.23, 311.13, 261.63];
     notes.forEach((freq, i) => {
-      this.playTone(freq, freq * 0.96, 0.14, 'triangle', 0.08, i * 0.12);
+      this.playTone(
+        freq,
+        freq * 0.96,
+        0.14,
+        'triangle',
+        0.08,
+        delayOffsetSec + i * 0.12,
+      );
     });
   }
 

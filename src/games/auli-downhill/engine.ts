@@ -751,7 +751,7 @@ export class AuliDownhillEngine implements GameSessionController {
     this.hurtTimer = 0.5;
     this.shakeTimer = 0.28;
     sfx.snowCrash();
-    sfx.gameOver();
+    sfx.gameOver(0.24);
     this.spawnSnowBurst(this.didaX + 16, this.didaY + 24, 16, '#FFF6E5');
 
     const finalScore = this.currentScore();

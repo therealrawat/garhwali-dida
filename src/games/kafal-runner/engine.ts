@@ -564,7 +564,7 @@ export class KafalRunnerEngine implements GameSessionController {
     this.hurtTimer = 0.5;
     this.shakeTimer = 0.28;
     sfx.hurt();
-    sfx.gameOver();
+    sfx.gameOver(0.24);
     this.spawnDust(
       DIDA_X + DIDA_WIDTH * 0.5,
       this.didaY + DIDA_HEIGHT * 0.5,
