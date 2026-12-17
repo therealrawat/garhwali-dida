@@ -31,10 +31,10 @@ export const PREDATOR_META: Record<PredatorType, PredatorMeta> = {
   masad: {
     kind: 'masad',
     name: 'MASAD',
-    badgeText: 'GORED BY MASAD',
+    badgeText: 'CLAIMED BY MASAD',
     speedPressure: 4.8,
     stumblePenalty: 26,
-    accentColor: '#B86B43',
+    accentColor: '#A8DADC',
   },
 };
 
@@ -46,6 +46,7 @@ export function drawPredatorChase(
   x: number,
   groundY: number,
   timeMs: number,
+  chaseGap = 96,
 ): void {
   const px = Math.round(x);
   const stride = Math.floor(timeMs / 95) % 2;
@@ -57,9 +58,13 @@ export function drawPredatorChase(
     case 'reekh':
       drawReekh(ctx, px, groundY - 30 + (stride ? -1 : 0), stride, false);
       break;
-    case 'masad':
-      drawMasad(ctx, px, groundY - 22 + (stride ? -1 : 0), stride);
+    case 'masad': {
+      const hoverBob = Math.round(Math.sin(timeMs * 0.007) * 3.5);
+      const proximityBoost = chaseGap < 44 ? 0.06 : 0;
+      const alpha = 0.78 + Math.sin(timeMs * 0.01) * 0.06 + proximityBoost;
+      drawMasad(ctx, px, groundY - 38 + hoverBob, timeMs, alpha);
       break;
+    }
   }
 }
 
@@ -129,26 +134,44 @@ export function drawTakedownSequence(
     return;
   }
 
-  // Masad: rams head-first, tosses Dida into the air with tusk slashes
-  const ramT = Math.min(1, progress / 0.3);
-  const boarX = didaX - 38 + ramT * 30;
-  const tossT = progress > 0.28 ? Math.min(1, (progress - 0.28) / 0.68) : 0;
-  const tossArc = tossT > 0 ? Math.sin(tossT * Math.PI) * 38 : 0;
+  // Masad (Pahadi mountain spirit): rushes through & wraps around Dida as Dida fades into mist
+  const glideT = Math.min(1, progress / 0.38);
+  const spiritX = didaX - 42 + glideT * 42;
+  const hoverBob = Math.round(Math.sin(timeMs * 0.012) * 3);
+  const didaFade = progress > 0.25 ? Math.max(0.14, 1 - (progress - 0.25) * 1.15) : 1;
+  const collapseOffset = progress > 0.25 ? Math.min(8, (progress - 0.25) * 14) : 0;
 
+  ctx.save();
+  ctx.globalAlpha = didaFade;
   drawDida(ctx, {
-    x: didaX + tossT * 10,
-    y: didaY - tossArc,
+    x: didaX,
+    y: Math.min(groundY - 32, didaY + collapseOffset),
     pixelSize: DIDA_PIXEL_SIZE,
     state: 'hurt',
     timeMs,
     flashWhite: progress > 0.28 && progress < 0.65 && flash,
   });
+  ctx.restore();
 
-  drawMasad(ctx, Math.round(boarX), groundY - 22, Math.floor(timeMs / 80) % 2);
-
-  if (progress > 0.25 && progress < 0.72) {
-    drawSlashMark(ctx, didaX + 8, groundY - 28, 20, progress);
+  // Swirling pale-mist & crimson spirit shroud around Dida
+  if (progress > 0.22) {
+    const orbit = timeMs * 0.012;
+    for (let i = 0; i < 6; i++) {
+      const ang = orbit + (i * Math.PI) / 3;
+      const mx = Math.round(didaX + 14 + Math.cos(ang) * (16 - progress * 5));
+      const my = Math.round(didaY + 18 + Math.sin(ang) * 12);
+      ctx.fillStyle = i % 2 === 0 ? '#A8DADC' : '#9E2A2B';
+      ctx.fillRect(mx, my, 3, 3);
+    }
   }
+
+  drawMasad(
+    ctx,
+    Math.round(spiritX),
+    groundY - 40 + hoverBob,
+    timeMs,
+    0.86,
+  );
 }
 
 function drawSlashMark(
@@ -277,36 +300,61 @@ function drawMasad(
   ctx: CanvasRenderingContext2D,
   x: number,
   y: number,
-  stride: number,
+  timeMs: number,
+  alpha = 0.82,
 ): void {
-  // Bristled mountain wild boar
-  ctx.fillStyle = '#160F1D';
-  ctx.fillRect(x + 2, y + 4, 26, 13);
-  // Dark dorsal mane
-  ctx.fillStyle = '#2B1D18';
-  ctx.fillRect(x + 4, y + 2, 18, 4);
-  // Dusty brown body
-  ctx.fillStyle = '#5C4033';
-  ctx.fillRect(x + 4, y + 5, 22, 10);
+  const wisp = Math.floor(timeMs / 120) % 2;
 
-  // Head & curved ivory tusks
-  ctx.fillStyle = '#160F1D';
-  ctx.fillRect(x + 23, y + 6, 10, 10);
-  ctx.fillStyle = '#5C4033';
-  ctx.fillRect(x + 24, y + 7, 8, 8);
-  // Snout
-  ctx.fillStyle = '#8C5B4D';
-  ctx.fillRect(x + 30, y + 10, 4, 4);
-  // Curved ivory tusks
-  ctx.fillStyle = '#FFF6E5';
-  ctx.fillRect(x + 28, y + 8, 2, 4);
-  ctx.fillRect(x + 30, y + 6, 2, 3);
-  // Red eye
-  ctx.fillStyle = '#E0243C';
-  ctx.fillRect(x + 26, y + 8, 2, 2);
+  ctx.save();
+  ctx.globalAlpha = Math.max(0.55, Math.min(0.95, alpha));
 
-  // Hooves
-  ctx.fillStyle = '#160F1D';
-  ctx.fillRect(x + 4 + stride * 2, y + 17, 4, 5);
-  ctx.fillRect(x + 20 - stride * 2, y + 17, 4, 5);
+  // Faint ghostly cyan aura
+  ctx.fillStyle = 'rgba(168, 218, 220, 0.22)';
+  ctx.fillRect(x + 2, y - 2, 26, 32);
+
+  // Drifting ectoplasm / mist pixels trailing behind
+  ctx.fillStyle = '#A8DADC';
+  ctx.fillRect(x - 5 - wisp * 2, y + 8, 4, 2);
+  ctx.fillRect(x - 10 + wisp, y + 16, 5, 2);
+  ctx.fillRect(x - 7 - wisp, y + 23, 4, 2);
+
+  // Tattered Pahadi spirit hood & pale misty white/cyan shroud
+  ctx.fillStyle = '#6A9FB5';
+  ctx.fillRect(x + 7, y, 14, 3);
+  ctx.fillRect(x + 4, y + 3, 20, 9);
+  ctx.fillRect(x + 2, y + 12, 24, 12);
+
+  // Pale misty shroud highlights
+  ctx.fillStyle = '#E6F4F8';
+  ctx.fillRect(x + 8, y + 1, 12, 3);
+  ctx.fillRect(x + 6, y + 4, 16, 8);
+  ctx.fillRect(x + 4, y + 12, 20, 10);
+
+  // Inner cyan robe folds
+  ctx.fillStyle = '#A8DADC';
+  ctx.fillRect(x + 6, y + 14, 5, 8);
+  ctx.fillRect(x + 15, y + 13, 6, 9);
+
+  // Shadowed hollow face opening
+  ctx.fillStyle = '#162333';
+  ctx.fillRect(x + 12, y + 4, 11, 7);
+
+  // Hollow glowing red / amber eyes
+  ctx.fillStyle = '#9E2A2B';
+  ctx.fillRect(x + 14, y + 6, 3, 3);
+  ctx.fillRect(x + 19, y + 6, 3, 3);
+  ctx.fillStyle = '#FFD166';
+  ctx.fillRect(x + 15, y + 7, 2, 2);
+  ctx.fillRect(x + 20, y + 7, 2, 2);
+
+  // Wispy smoke tendrils fading at the bottom (no legs)
+  ctx.fillStyle = '#A8DADC';
+  ctx.fillRect(x + 3, y + 24 + wisp, 5, 4);
+  ctx.fillRect(x + 11, y + 24 + (1 - wisp), 6, 5);
+  ctx.fillRect(x + 20, y + 24 + wisp, 5, 4);
+  ctx.fillStyle = '#6A9FB5';
+  ctx.fillRect(x + 5, y + 28 + wisp, 3, 3);
+  ctx.fillRect(x + 13, y + 29 + (1 - wisp), 3, 3);
+
+  ctx.restore();
 }

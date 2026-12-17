@@ -633,8 +633,23 @@ export class BhagDidaEngine implements GameSessionController {
 
     const predatorX = DIDA_X - this.chaseGap - 34;
 
+    // Masad trails faint drifting ectoplasm mist behind itself while gliding
+    if (this.predator === 'masad' && predatorX > -30 && Math.random() < 0.35) {
+      this.particles.push({
+        x: predatorX + 4 + Math.random() * 14,
+        y: this.groundY - 14 - Math.random() * 20,
+        vx: -24 - Math.random() * 25,
+        vy: -8 - Math.random() * 14,
+        size: 2,
+        color: Math.random() < 0.6 ? '#A8DADC' : '#E6F4F8',
+        life: 0.45 + Math.random() * 0.25,
+        gravity: -16,
+      });
+    }
+
     for (const obs of this.obstacles) {
-      // Reekh smashes right through wooden bushes/twigs behind Dida
+      // Reekh smashes right through wooden bushes/twigs behind Dida;
+      // Masad floats/phases straight through obstacles without breaking or slowing.
       if (
         this.predator === 'reekh' &&
         !obs.smashedByPredator &&
@@ -646,6 +661,22 @@ export class BhagDidaEngine implements GameSessionController {
         this.shakeTimer = Math.max(this.shakeTimer, 0.1);
         sfx.twigSnap();
         this.spawnParticles(obs.x + obs.width / 2, obs.y + 8, 8, '#7A4928');
+      } else if (
+        this.predator === 'masad' &&
+        obs.x <= predatorX + 26 &&
+        obs.x + obs.width >= predatorX &&
+        Math.random() < 0.25
+      ) {
+        this.particles.push({
+          x: obs.x + obs.width / 2,
+          y: obs.y + obs.height / 2,
+          vx: -18,
+          vy: -16,
+          size: 2,
+          color: '#A8DADC',
+          life: 0.3,
+          gravity: -12,
+        });
       }
 
       if (
@@ -931,24 +962,31 @@ export class BhagDidaEngine implements GameSessionController {
   private beginTakedown(): void {
     this.status = 'takedown';
     this.takedownTimer = TAKEDOWN_DURATION_SEC;
-    this.shakeTimer = 0.55;
+    this.shakeTimer = this.predator === 'masad' ? 0.36 : 0.55;
     this.chaseGap = 0;
 
     sfx.predatorGrowl(this.predator);
-    sfx.slashImpact();
+    if (this.predator === 'masad') {
+      sfx.ghostClaim();
+    } else {
+      sfx.slashImpact();
+    }
 
-    // Crimson pixel splatter (#9E2A2B / #6E1214)
-    const colors = ['#9E2A2B', '#6E1214', '#E0243C'];
-    for (let i = 0; i < 22; i++) {
+    // Pale mist + dark crimson splatter for Masad; crimson pixel splatter for Bagh/Reekh
+    const colors =
+      this.predator === 'masad'
+        ? ['#A8DADC', '#E6F4F8', '#9E2A2B', '#6E1214']
+        : ['#9E2A2B', '#6E1214', '#E0243C'];
+    for (let i = 0; i < 24; i++) {
       this.particles.push({
         x: DIDA_X + 12,
         y: this.didaY + 18,
-        vx: (Math.random() - 0.35) * 145,
+        vx: (Math.random() - (this.predator === 'masad' ? 0.5 : 0.35)) * 145,
         vy: -55 - Math.random() * 95,
         size: Math.random() < 0.45 ? 2 : 3,
         color: colors[i % colors.length],
         life: 0.7 + Math.random() * 0.45,
-        gravity: 340,
+        gravity: this.predator === 'masad' ? 140 : 340,
       });
     }
   }
@@ -958,17 +996,19 @@ export class BhagDidaEngine implements GameSessionController {
     if (this.shakeTimer > 0) this.shakeTimer = Math.max(0, this.shakeTimer - dt);
     this.updateParticles(dt);
 
-    // Emit secondary crimson flecks mid-takedown
+    // Emit secondary flecks mid-takedown
     if (this.takedownTimer > 0.35 && Math.random() < 0.45) {
+      const ghostColor = Math.random() < 0.55 ? '#A8DADC' : '#9E2A2B';
+      const beastColor = Math.random() < 0.5 ? '#9E2A2B' : '#6E1214';
       this.particles.push({
         x: DIDA_X + 14 + (Math.random() - 0.5) * 14,
         y: this.didaY + 16 + (Math.random() - 0.5) * 10,
         vx: (Math.random() - 0.5) * 110,
         vy: -35 - Math.random() * 65,
         size: 2,
-        color: Math.random() < 0.5 ? '#9E2A2B' : '#6E1214',
+        color: this.predator === 'masad' ? ghostColor : beastColor,
         life: 0.45,
-        gravity: 320,
+        gravity: this.predator === 'masad' ? 80 : 320,
       });
     }
 

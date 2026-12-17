@@ -437,9 +437,18 @@ class RetroAudioEngine {
       this.playTone(95, 52, 0.28, 'sawtooth', 0.09, 0);
       this.playTone(115, 62, 0.22, 'square', 0.05, 0.04);
     } else {
-      this.playTone(190, 95, 0.16, 'sawtooth', 0.07, 0);
-      this.playTone(240, 120, 0.14, 'square', 0.05, 0.06);
+      // Eerie warbling wind-howl + descending Pahadi ghost chime
+      this.playNoise(0.42, 620, 'bandpass', 0.065, 0);
+      this.playTone(310, 215, 0.26, 'sine', 0.055, 0);
+      this.playTone(215, 255, 0.16, 'sine', 0.045, 0.24);
+      this.playTone(740, 523.25, 0.22, 'triangle', 0.04, 0.08);
     }
+  }
+
+  public ghostClaim(): void {
+    this.playNoise(0.48, 920, 'bandpass', 0.08, 0);
+    this.playTone(493.88, 246.94, 0.36, 'sine', 0.075, 0);
+    this.playTone(659.25, 311.13, 0.34, 'triangle', 0.055, 0.08);
   }
 
   public slashImpact(): void {

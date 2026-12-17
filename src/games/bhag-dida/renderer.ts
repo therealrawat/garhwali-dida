@@ -92,6 +92,15 @@ export function renderBhagDida(
 
   // 6. Predator & Dida (live chase OR 1.2s takedown sequence)
   if (state.takedownActive) {
+    if (state.predator === 'masad' && state.takedownProgress < 0.72) {
+      const chillPulse = Math.floor(state.timeMs / 85) % 2 === 0;
+      const fade = Math.max(0, 1 - state.takedownProgress / 0.72);
+      ctx.fillStyle = chillPulse
+        ? `rgba(24, 38, 74, ${(0.52 * fade).toFixed(2)})`
+        : `rgba(106, 159, 181, ${(0.34 * fade).toFixed(2)})`;
+      ctx.fillRect(0, 0, LOGICAL_WIDTH, logicalHeight);
+    }
+
     drawTakedownSequence(
       ctx,
       state.predator,
@@ -104,7 +113,14 @@ export function renderBhagDida(
   } else {
     const predatorX = state.didaX - state.chaseGap - 34;
     if (predatorX > -42) {
-      drawPredatorChase(ctx, state.predator, predatorX, groundY, state.timeMs);
+      drawPredatorChase(
+        ctx,
+        state.predator,
+        predatorX,
+        groundY,
+        state.timeMs,
+        state.chaseGap,
+      );
     }
 
     if (state.chaiActive) {
