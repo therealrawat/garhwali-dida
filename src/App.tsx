@@ -9,6 +9,7 @@ import {
   updateHighScore,
 } from './shared/storage';
 import type {
+  GameCatalogEntry,
   GameEndResult,
   GameHudSnapshot,
   GameModule,
@@ -16,9 +17,16 @@ import type {
   GameStatus,
   SaveState,
 } from './shared/types';
+import { DidaLoader } from './shared/ui/DidaLoader';
 import { EndOverlay } from './shared/ui/EndOverlay';
 import { GameShell } from './shared/ui/GameShell';
 import { HubOverlay } from './shared/ui/HubOverlay';
+
+function waitMs(ms: number): Promise<void> {
+  return new Promise((resolve) => {
+    window.setTimeout(resolve, ms);
+  });
+}
 
 const INITIAL_HUD: GameHudSnapshot = {
   score: 0,
@@ -36,10 +44,32 @@ export const App: React.FC = () => {
   const [hud, setHud] = useState<GameHudSnapshot>(INITIAL_HUD);
   const [endResult, setEndResult] = useState<GameEndResult | null>(null);
   const [muted, setMuted] = useState<boolean>(() => sfx.isMuted());
+  const [isLoading, setIsLoading] = useState<boolean>(true);
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const controllerRef = useRef<GameSessionController | null>(null);
   const gameOverAtRef = useRef<number>(0);
+  const navTokenRef = useRef<number>(0);
+
+  // Initial app boot loader (waits for fonts + brief minimum beat)
+  useEffect(() => {
+    const token = ++navTokenRef.current;
+    let active = true;
+    const fontsReady =
+      typeof document !== 'undefined' && 'fonts' in document
+        ? Promise.race([document.fonts.ready, waitMs(1200)])
+        : Promise.resolve();
+
+    void Promise.all([fontsReady, waitMs(420)]).then(() => {
+      if (active && navTokenRef.current === token) {
+        setIsLoading(false);
+      }
+    });
+
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const handleToggleMute = useCallback(() => {
     const nextMuted = sfx.toggleMute();
@@ -47,34 +77,53 @@ export const App: React.FC = () => {
     setSaveState(loadSaveState());
   }, []);
 
-  const handleSelectGame = useCallback((game: GameModule) => {
-    if (game.status !== 'playable') return;
+  const handleSelectGame = useCallback(async (entry: GameCatalogEntry) => {
+    if (entry.status !== 'playable') return;
     const current = loadSaveState();
-    const cost = game.unlockKafals ?? 0;
-    if (cost > 0 && !current.unlockedGames.includes(game.id)) {
+    const cost = entry.unlockKafals ?? 0;
+    if (cost > 0 && !current.unlockedGames.includes(entry.id)) {
       return;
     }
+
     sfx.unlock();
     sfx.click();
-    const updated = setLastPlayedGame(game.id);
-    setSaveState(updated);
-    setActiveGame(game);
-    setEndResult(null);
-    setHud({
-      score: 0,
-      kafals: 0,
-      bestScore: updated.highScores[game.id] ?? 0,
-      distance: 0,
-      speedMultiplier: 1,
-    });
-    setGameStatus('idle');
-    setScreen('game');
+    const token = ++navTokenRef.current;
+    setIsLoading(true);
+
+    try {
+      const [loadedModule] = await Promise.all([entry.load(), waitMs(380)]);
+      if (navTokenRef.current !== token) return;
+
+      const updated = setLastPlayedGame(loadedModule.id);
+      setSaveState(updated);
+      setActiveGame(loadedModule);
+      setEndResult(null);
+      setHud({
+        score: 0,
+        kafals: 0,
+        bestScore: updated.highScores[loadedModule.id] ?? 0,
+        distance: 0,
+        speedMultiplier: 1,
+      });
+      setGameStatus('idle');
+      setScreen('game');
+
+      window.requestAnimationFrame(() => {
+        if (navTokenRef.current === token) {
+          setIsLoading(false);
+        }
+      });
+    } catch {
+      if (navTokenRef.current === token) {
+        setIsLoading(false);
+      }
+    }
   }, []);
 
-  const handleUnlockGame = useCallback((game: GameModule) => {
-    const cost = game.unlockKafals ?? 0;
+  const handleUnlockGame = useCallback((entry: GameCatalogEntry) => {
+    const cost = entry.unlockKafals ?? 0;
     sfx.unlock();
-    const { state, unlocked } = unlockGameWithKafals(game.id, cost);
+    const { state, unlocked } = unlockGameWithKafals(entry.id, cost);
     setSaveState(state);
     if (unlocked) {
       sfx.milestone();
@@ -83,6 +132,9 @@ export const App: React.FC = () => {
 
   const handleBackToHub = useCallback(() => {
     sfx.click();
+    const token = ++navTokenRef.current;
+    setIsLoading(true);
+
     controllerRef.current?.destroy();
     controllerRef.current = null;
     setActiveGame(null);
@@ -90,6 +142,12 @@ export const App: React.FC = () => {
     setGameStatus('idle');
     setScreen('hub');
     setSaveState(loadSaveState());
+
+    void waitMs(320).then(() => {
+      if (navTokenRef.current === token) {
+        setIsLoading(false);
+      }
+    });
   }, []);
 
   const handleRestart = useCallback(() => {
@@ -167,6 +225,8 @@ export const App: React.FC = () => {
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      if (isLoading) return;
+
       if (e.code === 'KeyM') {
         e.preventDefault();
         handleToggleMute();
@@ -229,7 +289,7 @@ export const App: React.FC = () => {
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('keyup', onKeyUp);
     };
-  }, [screen, gameStatus, handleToggleMute, handleTogglePause, handleRestart]);
+  }, [isLoading, screen, gameStatus, handleToggleMute, handleTogglePause, handleRestart]);
 
   useEffect(() => {
     const onVisibility = () => {
@@ -247,7 +307,9 @@ export const App: React.FC = () => {
     : 0;
 
   return (
-    <GameShell
+    <>
+      {isLoading ? <DidaLoader /> : null}
+      <GameShell
       screen={screen}
       gameTitle={activeGame?.title}
       gameStatus={gameStatus}
@@ -302,6 +364,7 @@ export const App: React.FC = () => {
         </div>
       )}
     </GameShell>
+    </>
   );
 };
 

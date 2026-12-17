@@ -54,6 +54,21 @@ export interface GameModule {
   ) => GameSessionController;
 }
 
+export interface GameCatalogEntry {
+  id: string;
+  title: string;
+  garhwaliSubtitle: string;
+  description: string;
+  badge: string;
+  status: 'playable' | 'coming-soon';
+  unlockKafals?: number;
+  accentColor: string;
+  controlsHint: string;
+  logicalWidth: number;
+  logicalHeight: number;
+  load: () => Promise<GameModule>;
+}
+
 export interface SaveState {
   version: number;
   totalKafals: number;

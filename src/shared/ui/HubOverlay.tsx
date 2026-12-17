@@ -1,13 +1,13 @@
 import React from 'react';
-import type { GameModule, SaveState } from '../types';
+import type { GameCatalogEntry, SaveState } from '../types';
 import { DidaPortrait } from './DidaPortrait';
 import { KafalIcon, LockIcon, PlayIcon } from './PixelIcons';
 
 interface HubOverlayProps {
-  games: GameModule[];
+  games: GameCatalogEntry[];
   saveState: SaveState;
-  onSelectGame: (game: GameModule) => void;
-  onUnlockGame: (game: GameModule) => void;
+  onSelectGame: (game: GameCatalogEntry) => void;
+  onUnlockGame: (game: GameCatalogEntry) => void;
 }
 
 export const HubOverlay: React.FC<HubOverlayProps> = ({
