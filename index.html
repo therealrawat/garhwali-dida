@@ -1,46 +1,131 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta
-      name="viewport"
-      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
-    />
-    <meta name="theme-color" content="#161513" />
-    <meta
-      name="description"
-      content="Garhwali Dida — A 16-bit Pahadi arcade hub set in Uttarakhand. Run Kafal trails, ski Auli slopes, and climb shrine steps."
-    />
-    <title>Garhwali Dida — 16-Bit Pahadi Arcade</title>
 
-    <!-- Open Graph / Link Previews -->
-    <meta property="og:type" content="website" />
-    <meta property="og:site_name" content="Garhwali Dida" />
-    <meta property="og:url" content="https://garhwali-dida.pages.dev/" />
-    <meta property="og:title" content="Garhwali Dida — 16-Bit Pahadi Arcade" />
-    <meta
-      property="og:description"
-      content="Run Kafal trails, carve snowy Auli slopes, and climb Himalayan shrine steps in a 16-bit Uttarakhand arcade hub."
-    />
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport"
+    content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#161513" />
+  <meta name="color-scheme" content="dark" />
 
-    <!-- Twitter / X Card -->
-    <meta name="twitter:card" content="summary" />
-    <meta name="twitter:creator" content="@lowwhiskey" />
-    <meta name="twitter:title" content="Garhwali Dida — 16-Bit Pahadi Arcade" />
-    <meta
-      name="twitter:description"
-      content="Run Kafal trails, carve snowy Auli slopes, and climb Himalayan shrine steps in a 16-bit Uttarakhand arcade hub."
-    />
+  <!-- Primary SEO -->
+  <title>Garhwali Dida — 16-Bit Pahadi Arcade | Uttarakhand Retro Browser Games</title>
+  <meta name="description"
+    content="Play Garhwali Dida, a free mobile-first 16-bit retro arcade hub rooted in Garhwal, Uttarakhand. Run Kafal trails, ski Auli slopes, climb Himalayan shrine steps in Ghughuti's Ascent, and shatter Aipan motifs." />
+  <meta name="keywords"
+    content="Garhwali Dida, Uttarakhand game, Garhwal retro game, Pahadi arcade, Kafal Runner, Auli Downhill, Ghughuti's Ascent, Aipan Breaker, pixel art browser game, indie HTML5 game India" />
+  <meta name="author" content="Priyanshu Rawat" />
+  <meta name="robots" content="index, follow, max-image-preview:large" />
+  <link rel="canonical" href="https://garhwali-dida.pages.dev/" />
 
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Press+Start+2P&family=Space+Grotesk:wght@400;500;600&display=swap"
-      rel="stylesheet"
-    />
-  </head>
-  <body class="bg-[#161513] text-[#EFE9DE] antialiased selection:bg-[#9E2A2B] selection:text-[#EFE9DE] overflow-hidden">
-    <div id="root"></div>
-    <script type="module" src="/src/main.tsx"></script>
-  </body>
+  <!-- PWA / Mobile App Meta -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Garhwali Dida" />
+  <link rel="icon" type="image/png" href="/favicon.png" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+
+  <!-- Open Graph / WhatsApp / LinkedIn / Facebook -->
+  <meta property="og:type" content="website" />
+  <meta property="og:locale" content="en_IN" />
+  <meta property="og:site_name" content="Garhwali Dida" />
+  <meta property="og:url" content="https://garhwali-dida.pages.dev/" />
+  <meta property="og:title" content="Garhwali Dida — 16-Bit Pahadi Arcade" />
+  <meta property="og:description"
+    content="Free mobile-first retro games inspired by Garhwal, Uttarakhand: Kafal Runner, Auli Downhill, Ghughuti's Ascent, and Aipan Breaker." />
+  <meta property="og:image" content="https://garhwali-dida.pages.dev/og-image.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="Garhwali Dida pixel-art mascot and 16-bit Himalayan arcade games" />
+
+  <!-- Twitter / X Card -->
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:creator" content="@lowwhiskey" />
+  <meta name="twitter:title" content="Garhwali Dida — 16-Bit Pahadi Arcade" />
+  <meta name="twitter:description"
+    content="Free mobile-first retro games rooted in Uttarakhand: Kafal Runner, Auli Downhill, Ghughuti's Ascent, and Aipan Breaker." />
+  <meta name="twitter:image" content="https://garhwali-dida.pages.dev/og-image.png" />
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Press+Start+2P&family=Space+Grotesk:wght@400;500;600&display=swap"
+    rel="stylesheet" />
+
+  <!-- Structured Data (SEO + AEO) -->
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "VideoGame",
+      "name": "Garhwali Dida",
+      "url": "https://garhwali-dida.pages.dev/",
+      "image": "https://garhwali-dida.pages.dev/og-image.png",
+      "description": "A free, mobile-first 16-bit retro browser arcade hub inspired by classic Windows games and rooted in Garhwal, Uttarakhand culture. Features four mini-games starring Dida: Kafal Runner, Auli Downhill, Ghughuti's Ascent, and Aipan Breaker.",
+      "genre": ["Arcade", "Retro", "Platformer", "Action"],
+      "gamePlatform": ["Web Browser", "Mobile Web", "Desktop Web"],
+      "operatingSystem": "Any",
+      "applicationCategory": "Game",
+      "inLanguage": "en",
+      "isAccessibleForFree": true,
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "INR"
+      },
+      "author": {
+        "@type": "Person",
+        "name": "Priyanshu Rawat",
+        "alternateName": "lowwhiskey"
+      },
+      "keywords": "Garhwali Dida, Uttarakhand, Garhwal, Pahadi game, Kafal Runner, Auli Downhill, Ghughuti's Ascent, Aipan Breaker",
+      "hasPart": [
+        {
+          "@type": "VideoGame",
+          "name": "Kafal Runner",
+          "description": "Endless 16-bit auto-runner across Garhwali khet terraces, pathal houses, and Himalayan trails gathering wild kafal berries."
+        },
+        {
+          "@type": "VideoGame",
+          "name": "Auli Downhill",
+          "description": "SkiFree-inspired downhill dodger through snowy Auli meadows, deodar pines, slalom gates, and wooden jump ramps."
+        },
+        {
+          "@type": "VideoGame",
+          "name": "Ghughuti's Ascent",
+          "description": "Vertical climber bouncing across stone chaukhat steps and prayer-flag springs from misty foothills to snow-capped shrines."
+        },
+        {
+          "@type": "VideoGame",
+          "name": "Aipan Breaker",
+          "description": "Classic brick-breaker featuring traditional red-ochre and white geometric Aipan art patterns with a carved walnut paddle."
+        }
+      ]
+    }
+  </script>
+</head>
+
+<body class="bg-[#161513] text-[#EFE9DE] antialiased selection:bg-[#9E2A2B] selection:text-[#EFE9DE] overflow-hidden">
+  <div id="root"></div>
+
+  <noscript>
+    <main style="max-width:640px;margin:2rem auto;padding:1rem;font-family:sans-serif;line-height:1.6;">
+      <h1>Garhwali Dida — 16-Bit Pahadi Arcade</h1>
+      <p>
+        Garhwali Dida is a free, mobile-first retro browser arcade inspired by classic Windows games and rooted in
+        Garhwal, Uttarakhand culture. Enable JavaScript to play four mini-games starring Dida:
+      </p>
+      <ul>
+        <li><strong>Kafal Runner:</strong> Sprint across Garhwali khet terraces and gather wild kafal berries.</li>
+        <li><strong>Auli Downhill:</strong> Carve snowy Auli meadows between deodar pines and slalom gates.</li>
+        <li><strong>Ghughuti's Ascent:</strong> Climb stone chaukhat steps and prayer-flag springs into the peaks.</li>
+        <li><strong>Aipan Breaker:</strong> Shatter geometric Aipan motifs with a carved walnut paddle.</li>
+      </ul>
+      <p>Built by Priyanshu Rawat (@lowwhiskey).</p>
+    </main>
+  </noscript>
+
+  <script type="module" src="/src/main.tsx"></script>
+</body>
+
 </html>
