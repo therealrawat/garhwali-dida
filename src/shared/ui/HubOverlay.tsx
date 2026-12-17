@@ -51,19 +51,17 @@ export const HubOverlay: React.FC<HubOverlayProps> = ({
             return (
               <article
                 key={game.id}
-                className={`${
-                  isPrimary && isUnlocked
+                className={`${isPrimary && isUnlocked
                     ? 'aipan-stage'
                     : 'border border-[#EFE9DE]/12'
-                } rounded-xl bg-[#1D1B18] p-4 sm:p-6 flex flex-col gap-4`}
+                  } rounded-xl bg-[#1D1B18] p-4 sm:p-6 flex flex-col gap-4`}
               >
                 <div className="flex flex-wrap items-start justify-between gap-4">
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2 text-xs text-[#ABA396] mb-2">
                       <span
-                        className={`w-2 h-2 rounded-full ${
-                          isUnlocked ? 'bg-[#4CC38A]' : 'bg-[#857E73]'
-                        }`}
+                        className={`w-2 h-2 rounded-full ${isUnlocked ? 'bg-[#4CC38A]' : 'bg-[#857E73]'
+                          }`}
                         aria-hidden="true"
                       />
                       <span>{game.garhwaliSubtitle}</span>
@@ -174,6 +172,18 @@ export const HubOverlay: React.FC<HubOverlayProps> = ({
             ))}
           </div>
         </section>
+
+        <footer className="pt-2 text-center text-xs text-[#857E73]">
+          Built by Priyanshu Rawat ·{' '}
+          <a
+            href="https://instagram.com/lowwhiskey"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-[#ABA396] hover:text-[#EFE9DE] underline underline-offset-4 decoration-[#EFE9DE]/20 hover:decoration-[#9E2A2B] transition-colors"
+          >
+            @lowwhiskey
+          </a>
+        </footer>
       </div>
     </div>
   );
