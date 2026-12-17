@@ -280,7 +280,11 @@ export const App: React.FC = () => {
           <div className="shrink-0 w-full sm:max-w-4xl flex items-center justify-between gap-2 text-xs text-[#857E73] px-1">
             <span className="truncate">{activeGame?.controlsHint}</span>
             <div className="shrink-0 flex items-center gap-3 sm:gap-4 font-mono-num text-[#ABA396]">
-              <span>{hud.distance ?? 0} m</span>
+              <span>
+                {activeGame?.id === 'aipan-breaker'
+                  ? `Wave ${hud.distance ?? 1}`
+                  : `${hud.distance ?? 0} m`}
+              </span>
               <span>{hud.speedMultiplier ?? 1}x</span>
             </div>
           </div>

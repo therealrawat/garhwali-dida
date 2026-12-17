@@ -308,6 +308,41 @@ class RetroAudioEngine {
     this.playTone(520, 220, 0.12, 'triangle', 0.075, 0);
     this.playTone(392, 740, 0.1, 'square', 0.055, 0.05);
   }
+
+  public paddleBounce(): void {
+    this.playTone(260, 340, 0.05, 'triangle', 0.07);
+  }
+
+  public brickTap(pitchOffset = 0): void {
+    const base = 440 + pitchOffset * 35;
+    this.playTone(base, base * 1.12, 0.055, 'square', 0.05);
+  }
+
+  public ghantiChime(): void {
+    this.playTone(1046.5, 1046.5, 0.14, 'triangle', 0.08, 0);
+    this.playTone(1567.98, 1567.98, 0.18, 'triangle', 0.055, 0.03);
+  }
+
+  public multiballSplit(): void {
+    const notes = [587.33, 783.99, 1046.5];
+    notes.forEach((freq, i) => {
+      this.playTone(freq, freq * 1.04, 0.075, 'square', 0.055, i * 0.04);
+    });
+  }
+
+  public powerUp(): void {
+    const notes = [440, 554.37, 659.25, 880];
+    notes.forEach((freq, i) => {
+      this.playTone(freq, freq, 0.07, 'triangle', 0.065, i * 0.042);
+    });
+  }
+
+  public waveClear(): void {
+    const notes = [523.25, 659.25, 783.99, 1046.5, 1318.51];
+    notes.forEach((freq, i) => {
+      this.playTone(freq, freq, 0.11, 'square', 0.055, i * 0.065);
+    });
+  }
 }
 
 export const sfx = new RetroAudioEngine();

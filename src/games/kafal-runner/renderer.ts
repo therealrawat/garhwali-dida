@@ -95,6 +95,7 @@ export function renderKafalRunner(
   state: RenderState,
 ): void {
   ctx.imageSmoothingEnabled = false;
+  ctx.clearRect(0, 0, LOGICAL_WIDTH, state.logicalHeight);
   ctx.save();
   ctx.translate(Math.round(state.shakeX), Math.round(state.shakeY));
 

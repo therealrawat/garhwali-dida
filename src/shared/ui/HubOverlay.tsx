@@ -141,48 +141,50 @@ export const HubOverlay: React.FC<HubOverlayProps> = ({
         </section>
 
         {/* Upcoming Village Trails (Subordinate Compact List) */}
-        <section className="flex flex-col gap-3">
-          <div className="flex items-center justify-between">
-            <h2 className="text-sm font-medium text-[#ABA396]">
-              Upcoming trails
-            </h2>
-            <span className="font-mono-num text-xs text-[#857E73]">
-              {upcomingGames.length} in development
-            </span>
-          </div>
+        {upcomingGames.length > 0 ? (
+          <section className="flex flex-col gap-3">
+            <div className="flex items-center justify-between">
+              <h2 className="text-sm font-medium text-[#ABA396]">
+                Upcoming trails
+              </h2>
+              <span className="font-mono-num text-xs text-[#857E73]">
+                {upcomingGames.length} in development
+              </span>
+            </div>
 
-          <div className="rounded-xl bg-[#1D1B18] border border-[#EFE9DE]/10 divide-y divide-[#EFE9DE]/10">
-            {upcomingGames.map((game) => (
-              <div
-                key={game.id}
-                className="flex items-center justify-between gap-4 px-4 py-3"
-              >
-                <div className="flex items-center gap-3 min-w-0">
-                  <div className="w-8 h-8 shrink-0 flex items-center justify-center rounded-lg bg-[#272420] text-[#857E73]">
-                    <LockIcon className="w-4 h-4" />
-                  </div>
-                  <div className="min-w-0">
-                    <div className="text-sm font-medium text-[#EFE9DE] truncate">
-                      {game.title}
+            <div className="rounded-xl bg-[#1D1B18] border border-[#EFE9DE]/10 divide-y divide-[#EFE9DE]/10">
+              {upcomingGames.map((game) => (
+                <div
+                  key={game.id}
+                  className="flex items-center justify-between gap-4 px-4 py-3"
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="w-8 h-8 shrink-0 flex items-center justify-center rounded-lg bg-[#272420] text-[#857E73]">
+                      <LockIcon className="w-4 h-4" />
                     </div>
-                    <div className="text-xs text-[#857E73] truncate">
-                      {game.description}
+                    <div className="min-w-0">
+                      <div className="text-sm font-medium text-[#EFE9DE] truncate">
+                        {game.title}
+                      </div>
+                      <div className="text-xs text-[#857E73] truncate">
+                        {game.description}
+                      </div>
                     </div>
                   </div>
+
+                  {game.unlockKafals ? (
+                    <div className="shrink-0 flex items-center gap-2 text-xs text-[#ABA396]">
+                      <KafalIcon className="w-4 h-4" />
+                      <span className="font-mono-num">
+                        {game.unlockKafals.toLocaleString()}
+                      </span>
+                    </div>
+                  ) : null}
                 </div>
-
-                {game.unlockKafals ? (
-                  <div className="shrink-0 flex items-center gap-2 text-xs text-[#ABA396]">
-                    <KafalIcon className="w-4 h-4" />
-                    <span className="font-mono-num">
-                      {game.unlockKafals.toLocaleString()}
-                    </span>
-                  </div>
-                ) : null}
-              </div>
-            ))}
-          </div>
-        </section>
+              ))}
+            </div>
+          </section>
+        ) : null}
 
         <footer className="pt-2 text-center text-xs text-[#857E73]">
           Built by Priyanshu Rawat ·{' '}

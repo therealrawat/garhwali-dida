@@ -84,11 +84,12 @@ export function renderGhughutiAscent(
   ctx: CanvasRenderingContext2D,
   state: AscentRenderState,
 ): void {
+  const { logicalHeight, altitudePx, altitudeMeters } = state;
+
   ctx.imageSmoothingEnabled = false;
+  ctx.clearRect(0, 0, LOGICAL_WIDTH, logicalHeight);
   ctx.save();
   ctx.translate(Math.round(state.shakeX), Math.round(state.shakeY));
-
-  const { logicalHeight, altitudePx, altitudeMeters } = state;
   const biome = getBiomePalette(altitudeMeters);
 
   // 1. Banded Altitude Sky

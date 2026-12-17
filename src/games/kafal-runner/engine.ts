@@ -266,6 +266,7 @@ export class KafalRunnerEngine implements GameSessionController {
   public pause(): void {
     if (this.status === 'playing') {
       this.status = 'paused';
+      this.shakeTimer = 0;
       this.fastFall = false;
     }
   }

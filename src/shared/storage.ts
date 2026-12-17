@@ -7,6 +7,7 @@ const DEFAULT_SAVE: SaveState = {
   version: SAVE_VERSION,
   totalKafals: 0,
   highScores: {},
+  bestWaves: {},
   unlockedGames: ['kafal-runner'],
   muted: false,
   lastPlayedGameId: 'kafal-runner',
@@ -15,12 +16,20 @@ const DEFAULT_SAVE: SaveState = {
 export function loadSaveState(): SaveState {
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) return { ...DEFAULT_SAVE, highScores: {}, unlockedGames: [...DEFAULT_SAVE.unlockedGames] };
+    if (!raw) {
+      return {
+        ...DEFAULT_SAVE,
+        highScores: {},
+        bestWaves: {},
+        unlockedGames: [...DEFAULT_SAVE.unlockedGames],
+      };
+    }
     const parsed = JSON.parse(raw) as Partial<SaveState>;
     return {
       version: SAVE_VERSION,
       totalKafals: typeof parsed.totalKafals === 'number' && parsed.totalKafals >= 0 ? Math.floor(parsed.totalKafals) : 0,
       highScores: parsed.highScores && typeof parsed.highScores === 'object' ? { ...parsed.highScores } : {},
+      bestWaves: parsed.bestWaves && typeof parsed.bestWaves === 'object' ? { ...parsed.bestWaves } : {},
       unlockedGames:
         Array.isArray(parsed.unlockedGames) && parsed.unlockedGames.length > 0
           ? Array.from(new Set(['kafal-runner', ...parsed.unlockedGames]))
@@ -29,7 +38,12 @@ export function loadSaveState(): SaveState {
       lastPlayedGameId: typeof parsed.lastPlayedGameId === 'string' ? parsed.lastPlayedGameId : 'kafal-runner',
     };
   } catch {
-    return { ...DEFAULT_SAVE, highScores: {}, unlockedGames: [...DEFAULT_SAVE.unlockedGames] };
+    return {
+      ...DEFAULT_SAVE,
+      highScores: {},
+      bestWaves: {},
+      unlockedGames: [...DEFAULT_SAVE.unlockedGames],
+    };
   }
 }
 
@@ -65,6 +79,22 @@ export function updateHighScore(gameId: string, score: number): { state: SaveSta
   };
   saveSaveState(next);
   return { state: next, isNewHighScore };
+}
+
+export function updateBestWave(gameId: string, wave: number): number {
+  const current = loadSaveState();
+  const prevBest = current.bestWaves?.[gameId] ?? 0;
+  const cleanWave = Math.max(0, Math.floor(wave));
+  const nextBest = Math.max(prevBest, cleanWave);
+  const next: SaveState = {
+    ...current,
+    bestWaves: {
+      ...(current.bestWaves ?? {}),
+      [gameId]: nextBest,
+    },
+  };
+  saveSaveState(next);
+  return nextBest;
 }
 
 export function setMutedPreference(muted: boolean): SaveState {

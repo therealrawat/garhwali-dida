@@ -257,6 +257,7 @@ export class GhughutiAscentEngine implements GameSessionController {
   public pause(): void {
     if (this.status === 'playing') {
       this.status = 'paused';
+      this.shakeTimer = 0;
       this.keyLeft = false;
       this.keyRight = false;
       this.pointerTargetX = null;

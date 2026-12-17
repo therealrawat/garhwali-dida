@@ -57,6 +57,7 @@ export interface SaveState {
   version: number;
   totalKafals: number;
   highScores: Record<string, number>;
+  bestWaves?: Record<string, number>;
   unlockedGames: string[];
   muted: boolean;
   lastPlayedGameId: string;

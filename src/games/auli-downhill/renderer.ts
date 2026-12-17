@@ -44,11 +44,12 @@ export function renderAuliDownhill(
   ctx: CanvasRenderingContext2D,
   state: AuliRenderState,
 ): void {
+  const { logicalHeight, scrollDistancePx } = state;
+
   ctx.imageSmoothingEnabled = false;
+  ctx.clearRect(0, 0, LOGICAL_WIDTH, logicalHeight);
   ctx.save();
   ctx.translate(Math.round(state.shakeX), Math.round(state.shakeY));
-
-  const { logicalHeight, scrollDistancePx } = state;
 
   // 1. Crisp Snowy Auli Meadow Slope
   ctx.fillStyle = '#F0F6FC';
