@@ -78,7 +78,7 @@ export function getSceneLayout(logicalHeight: number): SceneLayout {
   const terracesTopY = wallTopY + wallHeight;
   const terracesBottomY = safeH - bottomBarHeight;
   const terracesTotalH = Math.max(220, terracesBottomY - terracesTopY);
-  const wallRimHeight = 14;
+  const wallRimHeight = 16;
 
   const rows: TerraceRowLayout[] = [];
   for (let i = 0; i < TERRACE_COUNT; i++) {
@@ -98,7 +98,7 @@ export function getSceneLayout(logicalHeight: number): SceneLayout {
     });
   }
 
-  const btnW = 186;
+  const btnW = 184;
   const btnH = 32;
   const chappalButton: ButtonRect = {
     x: Math.round((LOGICAL_WIDTH - btnW) / 2),

@@ -51,7 +51,8 @@ function clamp(val: number, min: number, max: number): number {
 }
 
 const ROW_CROP_KINDS: readonly CropKind[] = ['mandua', 'saag', 'veg', 'jhangora'];
-const SHOUT_WORDS = ['HAT!', 'AEE!', 'CHAL!', 'BHAG!'] as const;
+const ROW_KHET_NAMES = ['Mandua', 'Lai saag', 'Veg', 'Jhangora'] as const;
+const SHOUT_WORDS = ['Hat', 'Aee', 'Chal', 'Bhag'] as const;
 
 export class KhetBachaEngine implements GameSessionController {
   private canvas: HTMLCanvasElement;
@@ -88,6 +89,7 @@ export class KhetBachaEngine implements GameSessionController {
   private wave = 1;
   private highestWaveCleared = 0;
   private cropHearts = MAX_CROP_HEARTS;
+  private ruinedRow: number | null = null;
   private rage = 0;
   private shooCount = 0;
   private lastHudScore = -1;
@@ -178,6 +180,7 @@ export class KhetBachaEngine implements GameSessionController {
     this.wave = 1;
     this.highestWaveCleared = 0;
     this.cropHearts = MAX_CROP_HEARTS;
+    this.ruinedRow = null;
     this.rage = 0;
     this.shooCount = 0;
 
@@ -248,7 +251,7 @@ export class KhetBachaEngine implements GameSessionController {
       t += Math.max(0.42, baseInterval + jitter);
     }
 
-    this.waveBannerText = `WAVE ${waveNum}`;
+    this.waveBannerText = `Wave ${waveNum}`;
     this.waveBannerTimer = 1.4;
   }
 
@@ -546,7 +549,7 @@ export class KhetBachaEngine implements GameSessionController {
     this.throwCooldown = THROW_COOLDOWN_SEC;
 
     const word = shoutWord ?? SHOUT_WORDS[Math.floor(Math.random() * SHOUT_WORDS.length)];
-    const shoutKind = word === 'AEE!' ? 'aee' : 'hat';
+    const shoutKind = word === 'Aee' ? 'aee' : 'hat';
     sfx.didaShout(shoutKind);
     sfx.pebbleToss();
 
@@ -624,7 +627,7 @@ export class KhetBachaEngine implements GameSessionController {
       this.floatingTexts.push({
         x: LOGICAL_WIDTH / 2 - 42,
         y: this.logicalHeight - 54,
-        text: 'NO FOES YET!',
+        text: 'No invaders',
         color: '#F4B41A',
         life: 0.7,
       });
@@ -670,8 +673,8 @@ export class KhetBachaEngine implements GameSessionController {
       id: this.nextEntityId++,
       x: clamp(this.didaX, 46, LOGICAL_WIDTH - 46),
       y: didaTopY - 6,
-      text: 'LO CHAPPAL!',
-      accentColor: '#60A5FA',
+      text: 'Chappal',
+      accentColor: '#D97706',
       life: 0.8,
       maxLife: 0.8,
     });
@@ -832,11 +835,7 @@ export class KhetBachaEngine implements GameSessionController {
       if (inv.behavior === 'bolt') {
         inv.x += inv.dir * inv.speed * 1.45 * dt;
         if (inv.x < -18 || inv.x > LOGICAL_WIDTH + 18) {
-          // Monkey escaped off-screen with snatched crop!
-          if (inv.carryingLoot) {
-            inv.carryingLoot = false;
-            this.loseCropHeart(inv.x < 0 ? 18 : LOGICAL_WIDTH - 18, layout.rows[inv.row].groundY - 12);
-          }
+          inv.carryingLoot = false;
           inv.behavior = 'flee';
         }
         continue;
@@ -957,6 +956,50 @@ export class KhetBachaEngine implements GameSessionController {
     );
   }
 
+  private getRowHealth(row: number): { totalHp: number; maxHp: number; intactCount: number } {
+    let totalHp = 0;
+    let maxHp = 0;
+    let intactCount = 0;
+    for (const c of this.crops) {
+      if (c.row === row) {
+        totalHp += c.hp;
+        maxHp += c.maxHp;
+        if (c.hp > 0) intactCount += 1;
+      }
+    }
+    return { totalHp, maxHp, intactCount };
+  }
+
+  private syncCropHeartsFromRows(): void {
+    let minRatio = 1;
+    let ruined: number | null = null;
+    for (let r = 0; r < TERRACE_COUNT; r++) {
+      const { totalHp, maxHp, intactCount } = this.getRowHealth(r);
+      if (intactCount === 0 || totalHp <= 0) {
+        ruined = r;
+        minRatio = 0;
+        break;
+      }
+      if (maxHp > 0) {
+        minRatio = Math.min(minRatio, totalHp / maxHp);
+      }
+    }
+
+    const nextHearts =
+      ruined !== null
+        ? 0
+        : Math.max(1, Math.ceil(minRatio * MAX_CROP_HEARTS));
+
+    if (nextHearts < this.cropHearts) {
+      this.didaHurtTimer = 0.55;
+      this.shakeTimer = 0.28;
+      sfx.hurt();
+    }
+    this.cropHearts = nextHearts;
+    this.ruinedRow = ruined;
+    this.emitHud(true);
+  }
+
   private damageCropPatch(
     patch: CropPatch,
     inv: Invader,
@@ -975,6 +1018,30 @@ export class KhetBachaEngine implements GameSessionController {
           : '#72B043';
     this.spawnParticles(patch.x, rowY - 8, 6, bitColor);
 
+    if (patch.hp <= 0) {
+      this.floatingTexts.push({
+        x: clamp(patch.x - 24, 8, LOGICAL_WIDTH - 64),
+        y: Math.max(44, rowY - 14),
+        text: 'Patch ruined',
+        color: '#E0243C',
+        life: 0.75,
+      });
+    }
+
+    this.syncCropHeartsFromRows();
+
+    if (this.ruinedRow !== null) {
+      this.floatingTexts.push({
+        x: clamp(patch.x - 24, 8, LOGICAL_WIDTH - 68),
+        y: Math.max(44, rowY - 26),
+        text: 'Khet ruined',
+        color: '#E0243C',
+        life: 1.0,
+      });
+      this.triggerGameOver();
+      return;
+    }
+
     if (inv.kind === 'monkey') {
       // Monkey snatches loot and bolts for the edge!
       inv.carryingLoot = true;
@@ -984,7 +1051,7 @@ export class KhetBachaEngine implements GameSessionController {
       this.floatingTexts.push({
         x: patch.x - 18,
         y: rowY - 22,
-        text: 'SNATCH!',
+        text: 'Snatched',
         color: '#F4B41A',
         life: 0.65,
       });
@@ -992,29 +1059,8 @@ export class KhetBachaEngine implements GameSessionController {
     }
 
     if (patch.hp <= 0) {
-      this.loseCropHeart(patch.x, rowY - 14);
       inv.behavior = 'enter';
       inv.targetPatchId = null;
-    }
-  }
-
-  private loseCropHeart(x: number, y: number): void {
-    this.cropHearts = Math.max(0, this.cropHearts - 1);
-    this.didaHurtTimer = 0.55;
-    this.shakeTimer = 0.28;
-    sfx.hurt();
-
-    this.floatingTexts.push({
-      x: clamp(x - 24, 8, LOGICAL_WIDTH - 64),
-      y: Math.max(44, y),
-      text: 'CROP LOST!',
-      color: '#E0243C',
-      life: 0.9,
-    });
-    this.emitHud(true);
-
-    if (this.cropHearts <= 0) {
-      this.triggerGameOver();
     }
   }
 
@@ -1161,9 +1207,17 @@ export class KhetBachaEngine implements GameSessionController {
       this.rage = Math.min(RAGE_MAX, this.rage + rageGain);
     }
 
-    // Recover stolen kafal or drop bonus kafal on shoo milestones
+    // Recover stolen kafal & restore snatched crop, or drop bonus kafal on shoo milestones
     if (inv.carryingLoot) {
       inv.carryingLoot = false;
+      if (inv.targetPatchId !== null) {
+        const stolenPatch = this.crops.find((c) => c.id === inv.targetPatchId);
+        if (stolenPatch && stolenPatch.hp < stolenPatch.maxHp) {
+          stolenPatch.hp += 1;
+          stolenPatch.regrowFlashTimer = 0.5;
+          this.syncCropHeartsFromRows();
+        }
+      }
       this.awardKafals(2, inv.x, invY - 12);
     } else if (inv.kind === 'monkey' || this.shooCount % 3 === 0) {
       this.awardKafals(1, inv.x, invY - 12);
@@ -1186,7 +1240,7 @@ export class KhetBachaEngine implements GameSessionController {
     this.floatingTexts.push({
       x: clamp(x - 18, 6, LOGICAL_WIDTH - 56),
       y: Math.max(40, y),
-      text: `+${amount} KAFAL`,
+      text: `+${amount} kafal`,
       color: '#FF758F',
       life: 0.85,
     });
@@ -1201,17 +1255,20 @@ export class KhetBachaEngine implements GameSessionController {
     this.didaCheerTimer = 1.0;
     sfx.waveClear();
 
-    // Mend one damaged crop patch between waves as a village harvest boost
-    const damaged = this.crops.find((c) => c.hp > 0 && c.hp < c.maxHp);
+    // Mend one damaged (or regrow one ruined) crop patch between waves
+    const damaged =
+      this.crops.find((c) => c.hp > 0 && c.hp < c.maxHp) ??
+      this.crops.find((c) => c.hp === 0);
     if (damaged) {
-      damaged.hp = damaged.maxHp;
+      damaged.hp = Math.min(damaged.maxHp, damaged.hp + 1);
       damaged.regrowFlashTimer = 0.9;
+      this.syncCropHeartsFromRows();
     }
 
     this.awardKafals(3, LOGICAL_WIDTH / 2, this.logicalHeight * 0.42);
     this.wave += 1;
     this.buildWaveQueue(this.wave);
-    this.waveBannerText = `WAVE ${this.wave - 1} CLEAR! +${waveBonus}`;
+    this.waveBannerText = `Wave ${this.wave - 1} clear · +${waveBonus}`;
     this.waveBannerTimer = 1.6;
     this.emitHud(true);
   }
@@ -1306,6 +1363,9 @@ export class KhetBachaEngine implements GameSessionController {
     this.bestScore = Math.max(this.bestScore, this.score);
     this.initialBestScore = this.bestScore;
 
+    const ruinedLabel =
+      this.ruinedRow !== null ? `${ROW_KHET_NAMES[this.ruinedRow]} khet ruined · ` : '';
+
     this.emitHud(true);
     this.callbacks.onGameOver({
       score: this.score,
@@ -1313,7 +1373,7 @@ export class KhetBachaEngine implements GameSessionController {
       isNewHighScore,
       distance: this.wave,
       badgeText: `Wave ${this.wave}`,
-      summary: `Defended to Wave ${this.wave} · Shooed ${this.shooCount} invaders · Best cleared: Wave ${bestWave}.`,
+      summary: `${ruinedLabel}Reached Wave ${this.wave} · Shooed ${this.shooCount} invaders · Best cleared: Wave ${bestWave}.`,
     });
   }
 

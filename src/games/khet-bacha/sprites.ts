@@ -540,7 +540,6 @@ export function drawCropPatch(
   patch: CropPatch,
   row: TerraceRowLayout,
   timeMs: number,
-  isBeingMunched: boolean,
 ): void {
   const sway = Math.round(Math.sin(timeMs * 0.0032 + patch.id * 0.9) * 1.3);
   const shakeX = patch.shakeTimer > 0 ? Math.round(Math.sin(timeMs * 0.09) * 2) : 0;
@@ -557,15 +556,9 @@ export function drawCropPatch(
     return;
   }
 
-  if (isBeingMunched) {
-    const pulse = Math.floor(timeMs / 130) % 2 === 0;
-    ctx.fillStyle = pulse ? 'rgba(224, 36, 60, 0.38)' : 'rgba(217, 119, 6, 0.28)';
-    ctx.fillRect(cx - 14, baseY - 24, 28, 26);
-  }
-
   if (patch.regrowFlashTimer > 0) {
-    ctx.fillStyle = 'rgba(114, 176, 67, 0.45)';
-    ctx.fillRect(cx - 14, baseY - 24, 28, 26);
+    ctx.fillStyle = 'rgba(114, 176, 67, 0.35)';
+    ctx.fillRect(cx - 12, baseY - 20, 24, 20);
   }
 
   // Shaded soil ellipse directly underneath plant cluster
