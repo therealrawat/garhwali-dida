@@ -64,7 +64,7 @@ export function drawPredatorChase(
       const col = Math.floor(timeMs / 135) % 2;
       const drawH = 30;
       const drawW = Math.round(drawH * getGridSpriteAspect(predImg, 3, 3, 0, col));
-      drawContactShadow(ctx, px - 10 + drawW / 2, groundY, drawW * 0.42, 3, 0.3);
+      drawContactShadow(ctx, px - 10 + drawW / 2, groundY + 1, drawW * 0.42, 3, 0.35);
       drawGridSprite(ctx, predImg, 3, 3, 0, col, px - 10, groundY - drawH + 1, drawW, drawH);
       return;
     }
@@ -72,7 +72,7 @@ export function drawPredatorChase(
       const col = Math.floor(timeMs / 150) % 2;
       const drawH = 36;
       const drawW = Math.round(drawH * getGridSpriteAspect(predImg, 3, 3, 1, col));
-      drawContactShadow(ctx, px - 10 + drawW / 2, groundY, drawW * 0.42, 3, 0.3);
+      drawContactShadow(ctx, px - 10 + drawW / 2, groundY + 1, drawW * 0.42, 3, 0.35);
       drawGridSprite(ctx, predImg, 3, 3, 1, col, px - 10, groundY - drawH + 1, drawW, drawH);
       return;
     }
@@ -81,7 +81,7 @@ export function drawPredatorChase(
     const drawH = 42;
     const drawW = Math.round(drawH * getGridSpriteAspect(predImg, 3, 3, 2, col));
     const proximityBoost = chaseGap < 44 ? 0.08 : 0;
-    drawContactShadow(ctx, px - 6 + drawW / 2, groundY, drawW * 0.32, 3, 0.22);
+    drawContactShadow(ctx, px - 6 + drawW / 2, groundY + 1, drawW * 0.32, 3, 0.26);
     ctx.save();
     ctx.globalAlpha = 0.84 + Math.sin(timeMs * 0.01) * 0.06 + proximityBoost;
     drawGridSprite(

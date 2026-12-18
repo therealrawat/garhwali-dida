@@ -173,6 +173,10 @@ export function renderKafalRunner(
     drawTerracesAndVillage(ctx, state.scrollDistancePx * 0.48, state.timeMs, groundY);
   }
 
+  // Atmospheric daytime haze to separate background & scenery from 1.0x foreground
+  ctx.fillStyle = 'rgba(218, 236, 248, 0.22)';
+  ctx.fillRect(0, 0, LOGICAL_WIDTH, groundY);
+
   // 4. Layer 4 (1.0x): Foreground trail, platforms, obstacles, pickups & Dida
   drawGroundTrail(ctx, state.scrollDistancePx, groundY, logicalHeight);
 
@@ -531,14 +535,14 @@ function drawObstacle(
     const aspect = getGridSpriteAspect(obsImg, 2, 4, row, col);
     const drawW = Math.max(obs.width, Math.round(drawH * aspect));
     const dx = Math.round(obs.x + obs.width / 2 - drawW / 2);
-    const dy = Math.round(obs.y + obs.height - drawH + 1);
+    const dy = Math.round(obs.y + obs.height - drawH + 3);
     drawContactShadow(
       ctx,
       obs.x + obs.width / 2,
-      obs.y + obs.height,
-      drawW * 0.44,
+      obs.y + obs.height + 2,
+      drawW * 0.45,
       3,
-      0.3,
+      0.35,
     );
     drawGridSprite(ctx, obsImg, 2, 4, row, col, dx, dy, drawW, drawH);
     return;
@@ -623,7 +627,7 @@ function drawKafal(
   item: KafalItem,
   timeMs: number,
 ): void {
-  const bob = Math.round(Math.sin(timeMs * 0.006 + item.bobPhase) * 2.5);
+  const bob = Math.round(Math.sin(timeMs * 0.006 + item.bobPhase) * 2);
   const x = Math.round(item.x);
   const y = Math.round(item.y + bob);
   const s = item.size;

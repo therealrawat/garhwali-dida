@@ -212,6 +212,8 @@ export function drawParallaxPropsLayer(
   const img = runnerAssets.spritesScenery;
   if (!runnerAssets.sceneryLoaded || !img) return false;
 
+  ctx.save();
+  ctx.globalAlpha = 0.82;
   for (const p of props) {
     const aspect = getGridSpriteAspect(img, 3, 4, p.row, p.col);
     const dw = Math.max(12, Math.round(p.height * aspect));
@@ -230,6 +232,7 @@ export function drawParallaxPropsLayer(
       p.flipX,
     );
   }
+  ctx.restore();
   return true;
 }
 
@@ -239,7 +242,7 @@ export function drawContactShadow(
   groundY: number,
   rx: number,
   ry = 3,
-  alpha = 0.3,
+  alpha = 0.35,
 ): void {
   ctx.save();
   ctx.fillStyle = `rgba(16, 18, 20, ${alpha.toFixed(2)})`;
@@ -304,7 +307,7 @@ export function drawRunnerCharacter(
     options.groundY,
     13 * shadowScale,
     3,
-    0.3 * shadowScale,
+    0.35 * shadowScale,
   );
 
   const aspect = getGridSpriteAspect(img, 2, 7, row, col);

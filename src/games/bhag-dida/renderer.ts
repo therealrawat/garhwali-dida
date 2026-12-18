@@ -112,7 +112,11 @@ export function renderBhagDida(
     drawPineRidge(ctx, state.scrollDistancePx * 0.26, groundY, state.terrain);
   }
 
-  // 3. Terrain Ground Layer (Khet / Snow / Gadhera Water / Hisalu Bush)
+  // Atmospheric dusk haze to separate background & scenery from 1.0x foreground
+  ctx.fillStyle = 'rgba(26, 22, 46, 0.24)';
+  ctx.fillRect(0, 0, LOGICAL_WIDTH, groundY);
+
+  // 4. Terrain Ground Layer (Khet / Snow / Gadhera Water / Hisalu Bush)
   drawTerrainGround(
     ctx,
     state.terrain,
@@ -424,16 +428,17 @@ function drawObstacle(
     const aspect = getGridSpriteAspect(obsImg, 2, 4, row, col);
     const drawW = Math.max(obs.width, Math.round(drawH * aspect));
     const dx = Math.round(obs.x + obs.width / 2 - drawW / 2);
-    const dy = Math.round(obs.y + obs.height - drawH + 1);
+    const groundOverlap = obs.kind === 'stepping-stone' ? 1 : 3;
+    const dy = Math.round(obs.y + obs.height - drawH + groundOverlap);
 
     if (obs.kind !== 'stepping-stone') {
       drawContactShadow(
         ctx,
         obs.x + obs.width / 2,
-        obs.y + obs.height,
-        drawW * 0.44,
+        obs.y + obs.height + 2,
+        drawW * 0.45,
         3,
-        0.3,
+        0.35,
       );
     }
 
