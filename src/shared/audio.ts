@@ -456,6 +456,71 @@ class RetroAudioEngine {
     this.playTone(260, 58, 0.22, 'sawtooth', 0.095, 0);
     this.playNoise(0.18, 1200, 'bandpass', 0.08, 0.1);
   }
+
+  public didaShout(kind: 'hat' | 'aee' | 'chappal' = 'hat'): void {
+    if (kind === 'hat') {
+      // Crisp shouted "HAT!" puff
+      this.playNoise(0.06, 1750, 'bandpass', 0.065, 0);
+      this.playTone(390, 270, 0.085, 'triangle', 0.075, 0.008);
+      this.playTone(580, 420, 0.065, 'square', 0.035, 0.012);
+    } else if (kind === 'aee') {
+      // Rising/falling Pahadi "AEE!" call
+      this.playNoise(0.055, 1450, 'bandpass', 0.05, 0);
+      this.playTone(310, 520, 0.07, 'triangle', 0.07, 0);
+      this.playTone(520, 440, 0.08, 'triangle', 0.055, 0.06);
+    } else {
+      // Energetic chappal battle shout
+      this.playNoise(0.075, 1900, 'bandpass', 0.07, 0);
+      this.playTone(420, 660, 0.1, 'square', 0.06, 0);
+      this.playTone(540, 780, 0.11, 'triangle', 0.065, 0.03);
+    }
+  }
+
+  public pebbleToss(): void {
+    this.playTone(420, 760, 0.055, 'triangle', 0.045, 0);
+    this.playNoise(0.04, 2400, 'bandpass', 0.03, 0);
+  }
+
+  public pebbleHit(): void {
+    this.playTone(880, 1240, 0.045, 'square', 0.055, 0);
+    this.playTone(310, 190, 0.05, 'triangle', 0.05, 0.015);
+  }
+
+  public cowMoo(): void {
+    this.playTone(145, 118, 0.18, 'sawtooth', 0.055, 0);
+    this.playTone(118, 132, 0.14, 'triangle', 0.06, 0.14);
+    this.playTone(132, 98, 0.16, 'sawtooth', 0.045, 0.26);
+  }
+
+  public monkeyScreech(): void {
+    this.playTone(690, 1080, 0.06, 'square', 0.045, 0);
+    this.playTone(960, 640, 0.065, 'square', 0.045, 0.055);
+    this.playTone(760, 1180, 0.07, 'triangle', 0.05, 0.11);
+  }
+
+  public boarGrunt(): void {
+    this.playTone(115, 62, 0.11, 'sawtooth', 0.07, 0);
+    this.playNoise(0.08, 720, 'lowpass', 0.065, 0.01);
+    this.playTone(96, 54, 0.1, 'square', 0.045, 0.09);
+  }
+
+  public cropMunch(): void {
+    this.playNoise(0.065, 1600, 'bandpass', 0.055, 0);
+    this.playTone(230, 145, 0.045, 'triangle', 0.04, 0.02);
+    this.playNoise(0.055, 1900, 'bandpass', 0.045, 0.08);
+  }
+
+  public chappalThrow(): void {
+    this.playNoise(0.14, 1800, 'bandpass', 0.06, 0);
+    this.playTone(320, 640, 0.12, 'triangle', 0.06, 0);
+    this.playTone(640, 380, 0.1, 'square', 0.04, 0.09);
+  }
+
+  public chappalSlap(): void {
+    this.playNoise(0.11, 2800, 'highpass', 0.11, 0);
+    this.playTone(290, 68, 0.14, 'sawtooth', 0.095, 0);
+    this.playTone(784, 1174.6, 0.08, 'square', 0.05, 0.03);
+  }
 }
 
 export const sfx = new RetroAudioEngine();

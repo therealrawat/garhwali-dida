@@ -37,7 +37,7 @@ export const HubOverlay: React.FC<HubOverlayProps> = ({
               Garhwali Dida
             </h1>
             <p className="text-sm sm:text-base text-[#ABA396] mt-1">
-              Five 16-bit Pahadi arcade trails starring Dida
+              Six 16-bit Pahadi arcade trails starring Dida
             </p>
           </div>
         </section>
@@ -50,7 +50,9 @@ export const HubOverlay: React.FC<HubOverlayProps> = ({
               unlockCost === 0 || saveState.unlockedGames.includes(game.id);
             const canAfford = saveState.totalKafals >= unlockCost;
             const best = saveState.highScores[game.id] ?? 0;
+            const bestWave = saveState.bestWaves?.[game.id] ?? 0;
             const isFeatured = game.id === featuredGame?.id && isUnlocked;
+            const isKhetBacha = game.id === 'khet-bacha';
 
             return (
               <article
@@ -58,17 +60,30 @@ export const HubOverlay: React.FC<HubOverlayProps> = ({
                 className={`${
                   isFeatured
                     ? 'aipan-stage'
-                    : 'border border-[#EFE9DE]/12'
+                    : isKhetBacha
+                      ? 'border border-[#4A7C59]/60'
+                      : 'border border-[#EFE9DE]/12'
                 } rounded-xl bg-[#1D1B18] p-4 sm:p-5 flex flex-col gap-4`}
               >
                 <div className="flex flex-wrap items-start justify-between gap-4">
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2 text-xs text-[#ABA396] mb-2">
                       <span
-                        className={`w-2 h-2 rounded-full ${isUnlocked ? 'bg-[#4CC38A]' : 'bg-[#857E73]'
-                          }`}
+                        className={`w-2 h-2 rounded-full ${
+                          isKhetBacha
+                            ? 'bg-[#4A7C59]'
+                            : isUnlocked
+                              ? 'bg-[#4CC38A]'
+                              : 'bg-[#857E73]'
+                        }`}
                         aria-hidden="true"
                       />
+                      {isKhetBacha ? (
+                        <span
+                          className="w-2 h-2 rounded-full bg-[#D97706]"
+                          aria-hidden="true"
+                        />
+                      ) : null}
                       <span>{game.garhwaliSubtitle}</span>
                     </div>
                     <h2 className="text-lg sm:text-xl font-medium text-[#EFE9DE]">
@@ -85,6 +100,11 @@ export const HubOverlay: React.FC<HubOverlayProps> = ({
                       <div className="font-mono-num text-xl font-medium text-[#EFE9DE] mt-1">
                         {best.toLocaleString()}
                       </div>
+                      {bestWave > 0 ? (
+                        <div className="font-mono-num text-xs text-[#857E73] mt-0.5">
+                          Best wave {bestWave}
+                        </div>
+                      ) : null}
                     </div>
                   ) : (
                     <div className="shrink-0 text-left sm:text-right">

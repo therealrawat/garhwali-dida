@@ -330,8 +330,14 @@ export const App: React.FC = () => {
         />
       ) : (
         <div className="relative w-full h-full flex flex-col items-center justify-center p-2 sm:p-4 gap-2 sm:gap-3">
-          {/* Active 16-bit Stage: fills vertical height on mobile portrait, framed 16:10 on desktop */}
-          <div className="aipan-stage relative flex-1 min-h-0 w-full sm:flex-none sm:max-w-4xl sm:aspect-[16/10] sm:max-h-[calc(100%-2.5rem)] rounded-lg bg-[#12110F] flex items-center justify-center overflow-hidden">
+          {/* Active 16-bit Stage: portrait arcade cabinet for Khet Bacha, 16:10 on desktop for others */}
+          <div
+            className={`aipan-stage relative rounded-lg bg-[#12110F] flex items-center justify-center overflow-hidden ${
+              activeGame?.id === 'khet-bacha'
+                ? 'flex-1 min-h-0 w-full max-w-[440px] sm:flex-none sm:h-[calc(100%-2.5rem)] sm:w-auto sm:aspect-[2/3]'
+                : 'flex-1 min-h-0 w-full sm:flex-none sm:max-w-4xl sm:aspect-[16/10] sm:max-h-[calc(100%-2.5rem)]'
+            }`}
+          >
             <canvas
               ref={canvasRef}
               className="w-full h-full pixelated block touch-none cursor-pointer"
@@ -339,11 +345,15 @@ export const App: React.FC = () => {
           </div>
 
           {/* Compact below-stage controls & telemetry */}
-          <div className="shrink-0 w-full sm:max-w-4xl flex items-center justify-between gap-2 text-xs text-[#857E73] px-1">
+          <div
+            className={`shrink-0 w-full flex items-center justify-between gap-2 text-xs text-[#857E73] px-1 ${
+              activeGame?.id === 'khet-bacha' ? 'max-w-[440px] sm:max-w-md' : 'sm:max-w-4xl'
+            }`}
+          >
             <span className="truncate">{activeGame?.controlsHint}</span>
             <div className="shrink-0 flex items-center gap-3 sm:gap-4 font-mono-num text-[#ABA396]">
               <span>
-                {activeGame?.id === 'aipan-breaker'
+                {activeGame?.id === 'aipan-breaker' || activeGame?.id === 'khet-bacha'
                   ? `Wave ${hud.distance ?? 1}`
                   : `${hud.distance ?? 0} m`}
               </span>
