@@ -48,6 +48,20 @@ export const GAME_REGISTRY: GameCatalogEntry[] = [
     load: () => import('./khet-bacha').then((m) => m.khetBachaModule),
   },
   {
+    id: 'palayan',
+    title: 'Palayan',
+    garhwaliSubtitle: 'Keep the hillside homestead alive',
+    description:
+      'Guard the mandua crop from wild boars, empty leaky brass buckets during monsoon gusts, and keep the doorstep lantern glowing across three seasons as nearby village lights dim',
+    badge: 'Playable',
+    status: 'playable',
+    accentColor: '#9E2A2B',
+    controlsHint: 'Tap stations or boars, or use A/D + Space',
+    logicalWidth: 384,
+    logicalHeight: 240,
+    load: () => import('./palayan').then((m) => m.palayanModule),
+  },
+  {
     id: 'auli-downhill',
     title: 'Auli Downhill',
     garhwaliSubtitle: 'Bugyal ski slalom',

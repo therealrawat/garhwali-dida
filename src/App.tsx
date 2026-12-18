@@ -443,7 +443,8 @@ export const App: React.FC = () => {
               {activeGame?.id === 'kafal-runner' ||
               activeGame?.id === 'bhag-dida' ||
               activeGame?.id === 'khet-bacha' ||
-              activeGame?.id === 'auli-downhill' ? (
+              activeGame?.id === 'auli-downhill' ||
+              activeGame?.id === 'palayan' ? (
                 <button
                   type="button"
                   onClick={() =>
@@ -460,7 +461,9 @@ export const App: React.FC = () => {
               <span>
                 {activeGame?.id === 'khet-bacha'
                   ? `Wave ${hud.distance ?? 1}`
-                  : `${hud.distance ?? 0} m`}
+                  : activeGame?.id === 'palayan'
+                    ? `Season ${hud.distance ?? 1}/3`
+                    : `${hud.distance ?? 0} m`}
               </span>
               <span>{hud.speedMultiplier ?? 1}x</span>
             </div>

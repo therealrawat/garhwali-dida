@@ -2,7 +2,8 @@ export type AssetGameId =
   | 'khet-bacha'
   | 'kafal-runner'
   | 'bhag-dida'
-  | 'auli-downhill';
+  | 'auli-downhill'
+  | 'palayan';
 
 export const GAME_ASSET_MANIFESTS: Record<AssetGameId, readonly string[]> = {
   'khet-bacha': [
@@ -31,6 +32,15 @@ export const GAME_ASSET_MANIFESTS: Record<AssetGameId, readonly string[]> = {
   ],
   'auli-downhill': [
     '/assets/auli-downhill/sprites-auli.png',
+  ],
+  palayan: [
+    '/assets/palayan/sprites-palayan.png',
+    '/assets/shared/sprites-dida-dadi.png',
+    '/assets/shared/sprites-houses.png',
+    '/assets/shared/sprites-temples.png',
+    '/assets/shared/bg-day-trail.png',
+    '/assets/shared/bg-dusk-trail.png',
+    '/assets/shared/sprites-trail-platforms.png',
   ],
 };
 

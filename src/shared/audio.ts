@@ -603,6 +603,24 @@ class RetroAudioEngine {
     this.playFilteredTone(240, 62, 0.12, 'triangle', 'lowpass', 750, 220, 0.09, 0, 0.004);
     this.playTone(523.25, 659.25, 0.07, 'triangle', 0.04, 0.025);
   }
+
+  public bucketSplash(): void {
+    // Brass bucket water scoop / empty splash
+    this.playNoise(0.11, 1600, 'bandpass', 0.055, 0);
+    this.playTone(392, 523.25, 0.07, 'triangle', 0.04, 0.02);
+  }
+
+  public lanternTrim(): void {
+    // Soft brass latch clink + warm kerosene flare
+    this.playTone(660, 880, 0.06, 'sine', 0.045, 0);
+    this.playNoise(0.08, 950, 'lowpass', 0.032, 0.02);
+  }
+
+  public phoneChime(): void {
+    // Gentle distant mobile ringtone pulse between seasons
+    this.playTone(587.33, 587.33, 0.09, 'sine', 0.045, 0);
+    this.playTone(783.99, 783.99, 0.11, 'sine', 0.045, 0.1);
+  }
 }
 
 export const sfx = new RetroAudioEngine();

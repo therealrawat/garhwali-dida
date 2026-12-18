@@ -42,6 +42,12 @@ const PROGRESS_LABELS_BY_GAME: Record<string, ProgressLabels> = {
     late: 'ताती चा उबळणी च...',
     ready: 'फिसला रे!',
   },
+  palayan: {
+    early: 'घाम ढलणु च...',
+    mid: 'सुअर त नी आई गया...',
+    late: 'लालटेन बालणु...',
+    ready: 'घर संभाळा!',
+  },
 };
 
 const DEFAULT_PROGRESS_LABELS: ProgressLabels = {
