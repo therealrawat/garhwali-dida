@@ -1,5 +1,5 @@
 import React from 'react';
-import type { GameEndResult } from '../types';
+import type { GameEndResult, RunnerCharacter } from '../types';
 import { DidaPortrait } from './DidaPortrait';
 import { HomeIcon, KafalIcon, PlayIcon } from './PixelIcons';
 
@@ -8,6 +8,7 @@ interface EndOverlayProps {
   result: GameEndResult;
   bestScore: number;
   totalKafals: number;
+  character?: RunnerCharacter;
   onRestart: () => void;
   onBackToHub: () => void;
 }
@@ -17,6 +18,7 @@ export const EndOverlay: React.FC<EndOverlayProps> = ({
   result,
   bestScore,
   totalKafals,
+  character = 'dida',
   onRestart,
   onBackToHub,
 }) => {
@@ -35,6 +37,7 @@ export const EndOverlay: React.FC<EndOverlayProps> = ({
         <div className="flex items-center gap-3 sm:gap-4 mb-4 sm:mb-5">
           <DidaPortrait
             state={result.isNewHighScore ? 'jump' : 'hurt'}
+            character={character}
             pixelSize={2}
           />
 

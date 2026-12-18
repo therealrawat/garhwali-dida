@@ -1,6 +1,6 @@
 import { sfx } from '../../shared/audio';
 import type { DidaAnimState } from '../../shared/dida/sprite';
-import { updateBestWave } from '../../shared/storage';
+import { getSelectedCharacter, updateBestWave } from '../../shared/storage';
 import type {
   GameCallbacks,
   GameSessionController,
@@ -1431,6 +1431,7 @@ export class KhetBachaEngine implements GameSessionController {
       didaState: this.getDidaAnimState(),
       didaFlash:
         this.didaHurtTimer > 0 && Math.floor(this.elapsedMs / 75) % 2 === 0,
+      character: getSelectedCharacter(),
       dandaSwingTimer: this.dandaSwingTimer,
       crops: this.crops,
       invaders: this.invaders,

@@ -4,6 +4,7 @@ import {
   type DidaAnimState,
   drawDida,
 } from '../../shared/dida/sprite';
+import type { RunnerCharacter } from '../../shared/types';
 import { khetBachaAssets } from './assets';
 import {
   HUD_HEIGHT,
@@ -43,6 +44,7 @@ export interface KhetBachaRenderState {
   didaFlipX: boolean;
   didaState: DidaAnimState;
   didaFlash: boolean;
+  character: RunnerCharacter;
   dandaSwingTimer: number;
   crops: CropPatch[];
   invaders: Invader[];
@@ -97,6 +99,7 @@ export function renderKhetBacha(
     state.dandaSwingTimer > 0,
     state.didaFlash,
     state.timeMs,
+    state.character,
   );
 
   if (!drewSheetDida) {

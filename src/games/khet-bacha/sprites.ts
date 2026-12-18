@@ -248,12 +248,15 @@ export function drawDidaFromSheet(
   isThrowing: boolean,
   flashWhite: boolean,
   timeMs: number,
+  character: 'dida' | 'dadi' = 'dida',
 ): boolean {
-  let key: SpriteKey = 'didaIdle';
+  let key: SpriteKey = character === 'dadi' ? 'dadiIdle' : 'didaIdle';
   if (isThrowing) {
-    key = 'didaThrow';
+    key = character === 'dadi' ? 'dadiThrow' : 'didaThrow';
   } else if (isMoving) {
-    key = Math.floor(timeMs / 130) % 2 === 0 ? 'didaIdle' : 'didaWalk';
+    const walkKey: SpriteKey = character === 'dadi' ? 'dadiWalk' : 'didaWalk';
+    const idleKey: SpriteKey = character === 'dadi' ? 'dadiIdle' : 'didaIdle';
+    key = Math.floor(timeMs / 130) % 2 === 0 ? idleKey : walkKey;
   }
 
   const sprite = khetBachaAssets.getSprite(key, 64);

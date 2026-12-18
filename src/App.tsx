@@ -371,7 +371,9 @@ export const App: React.FC = () => {
           >
             <span className="truncate">{activeGame?.controlsHint}</span>
             <div className="shrink-0 flex items-center gap-3 sm:gap-4 font-mono-num text-[#ABA396]">
-              {activeGame?.id === 'kafal-runner' || activeGame?.id === 'bhag-dida' ? (
+              {activeGame?.id === 'kafal-runner' ||
+              activeGame?.id === 'bhag-dida' ||
+              activeGame?.id === 'khet-bacha' ? (
                 <button
                   type="button"
                   onClick={() =>
@@ -380,7 +382,7 @@ export const App: React.FC = () => {
                     )
                   }
                   className="ui-control px-2 py-0.5 rounded bg-[#272420] hover:bg-[#312D28] border border-[#EFE9DE]/12 text-[#EFE9DE] capitalize cursor-pointer"
-                  title="Switch runner between Dida and Dadi"
+                  title="Switch character between Dida and Dadi"
                 >
                   {saveState.selectedCharacter ?? 'dida'}
                 </button>
@@ -400,6 +402,7 @@ export const App: React.FC = () => {
               result={endResult}
               bestScore={activeBestScore}
               totalKafals={saveState.totalKafals}
+              character={saveState.selectedCharacter ?? 'dida'}
               onRestart={handleRestart}
               onBackToHub={handleBackToHub}
             />
