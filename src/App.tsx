@@ -1,7 +1,8 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { GameLoader } from './components/GameLoader';
 import { GAME_REGISTRY } from './games/registry';
+import { loadGameAssets } from './shared/assetLoader';
 import { sfx } from './shared/audio';
-import { runnerAssetsReady } from './shared/runnerAssets';
 import {
   addKafals,
   loadSaveState,
@@ -42,7 +43,13 @@ const INITIAL_HUD: GameHudSnapshot = {
 export const App: React.FC = () => {
   const [saveState, setSaveState] = useState<SaveState>(() => loadSaveState());
   const [screen, setScreen] = useState<'hub' | 'game'>('hub');
+  const [selectedEntry, setSelectedEntry] = useState<GameCatalogEntry | null>(null);
   const [activeGame, setActiveGame] = useState<GameModule | null>(null);
+  const [loadState, setLoadState] = useState<{
+    status: 'loading' | 'ready';
+    loaded: number;
+    total: number;
+  }>({ status: 'ready', loaded: 1, total: 1 });
   const [gameStatus, setGameStatus] = useState<GameStatus>('idle');
   const [hud, setHud] = useState<GameHudSnapshot>(INITIAL_HUD);
   const [endResult, setEndResult] = useState<GameEndResult | null>(null);
@@ -62,8 +69,6 @@ export const App: React.FC = () => {
       typeof document !== 'undefined' && 'fonts' in document
         ? Promise.race([document.fonts.ready, waitMs(1200)])
         : Promise.resolve();
-
-    void runnerAssetsReady();
 
     void Promise.all([fontsReady, waitMs(420)]).then(() => {
       if (active && navTokenRef.current === token) {
@@ -87,56 +92,89 @@ export const App: React.FC = () => {
     setSaveState(setSelectedCharacter(character));
   }, []);
 
-  const handleSelectGame = useCallback(async (entry: GameCatalogEntry) => {
-    if (entry.status !== 'playable') return;
-    const current = loadSaveState();
-    const cost = entry.unlockKafals ?? 0;
-    if (cost > 0 && !current.unlockedGames.includes(entry.id)) {
-      return;
-    }
+  const clearActiveCanvas = useCallback(() => {
+    const canvasEl = canvasRef.current;
+    if (!canvasEl) return;
+    const ctx = canvasEl.getContext('2d');
+    ctx?.clearRect(0, 0, canvasEl.width, canvasEl.height);
+  }, []);
 
-    sfx.unlock();
-    sfx.click();
-    const token = ++navTokenRef.current;
-    setIsLoading(true);
+  const handleSelectGame = useCallback(
+    (entry: GameCatalogEntry) => {
+      if (entry.status !== 'playable') return;
+      const current = loadSaveState();
+      const cost = entry.unlockKafals ?? 0;
+      if (cost > 0 && !current.unlockedGames.includes(entry.id)) {
+        return;
+      }
 
-    try {
-      const waitAssets =
-        entry.id === 'kafal-runner' || entry.id === 'bhag-dida'
-          ? Promise.race([runnerAssetsReady(), waitMs(2500)])
-          : Promise.resolve();
-      const [loadedModule] = await Promise.all([
-        entry.load(),
-        waitAssets,
-        waitMs(380),
-      ]);
-      if (navTokenRef.current !== token) return;
+      sfx.unlock();
+      sfx.click();
+      ++navTokenRef.current;
 
-      const updated = setLastPlayedGame(loadedModule.id);
-      setSaveState(updated);
-      setActiveGame(loadedModule);
+      // Immediately tear down and clear any previous game canvas before loading the next
+      controllerRef.current?.destroy();
+      controllerRef.current = null;
+      clearActiveCanvas();
+      setActiveGame(null);
       setEndResult(null);
+      setGameStatus('idle');
+      setLoadState({ status: 'loading', loaded: 0, total: 1 });
+      setSelectedEntry(entry);
       setHud({
         score: 0,
         kafals: 0,
-        bestScore: updated.highScores[loadedModule.id] ?? 0,
+        bestScore: current.highScores[entry.id] ?? 0,
         distance: 0,
         speedMultiplier: 1,
       });
-      setGameStatus('idle');
       setScreen('game');
+    },
+    [clearActiveCanvas],
+  );
 
-      window.requestAnimationFrame(() => {
-        if (navTokenRef.current === token) {
-          setIsLoading(false);
+  // Per-game lazy module + asset loader gate (cancels stale loads if gameId changes mid-load)
+  useEffect(() => {
+    if (screen !== 'game' || !selectedEntry) return;
+    let cancelled = false;
+
+    const loadAll = async () => {
+      try {
+        const [loadedModule] = await Promise.all([
+          selectedEntry.load(),
+          loadGameAssets(selectedEntry.id, (loaded, total) => {
+            if (!cancelled) {
+              setLoadState({ status: 'loading', loaded, total });
+            }
+          }),
+        ]);
+        if (cancelled) return;
+
+        const updated = setLastPlayedGame(loadedModule.id);
+        setSaveState(updated);
+        setHud({
+          score: 0,
+          kafals: 0,
+          bestScore: updated.highScores[loadedModule.id] ?? 0,
+          distance: 0,
+          speedMultiplier: 1,
+        });
+        setActiveGame(loadedModule);
+        setLoadState((prev) => ({ ...prev, status: 'ready' }));
+      } catch {
+        if (!cancelled) {
+          setSelectedEntry(null);
+          setActiveGame(null);
+          setScreen('hub');
         }
-      });
-    } catch {
-      if (navTokenRef.current === token) {
-        setIsLoading(false);
       }
-    }
-  }, []);
+    };
+
+    void loadAll();
+    return () => {
+      cancelled = true;
+    };
+  }, [screen, selectedEntry]);
 
   const handleUnlockGame = useCallback((entry: GameCatalogEntry) => {
     const cost = entry.unlockKafals ?? 0;
@@ -155,7 +193,10 @@ export const App: React.FC = () => {
 
     controllerRef.current?.destroy();
     controllerRef.current = null;
+    clearActiveCanvas();
+    setSelectedEntry(null);
     setActiveGame(null);
+    setLoadState({ status: 'ready', loaded: 1, total: 1 });
     setEndResult(null);
     setGameStatus('idle');
     setScreen('hub');
@@ -166,7 +207,7 @@ export const App: React.FC = () => {
         setIsLoading(false);
       }
     });
-  }, []);
+  }, [clearActiveCanvas]);
 
   const handleRestart = useCallback(() => {
     sfx.unlock();
@@ -192,7 +233,14 @@ export const App: React.FC = () => {
   }, []);
 
   useEffect(() => {
-    if (screen !== 'game' || !activeGame || !canvasRef.current) return;
+    if (
+      screen !== 'game' ||
+      loadState.status !== 'ready' ||
+      !activeGame ||
+      !canvasRef.current
+    ) {
+      return;
+    }
 
     const initialBest = loadSaveState().highScores[activeGame.id] ?? 0;
 
@@ -238,8 +286,10 @@ export const App: React.FC = () => {
       canvasEl.removeEventListener('pointerdown', markPlayingOnPointer);
       controller.destroy();
       controllerRef.current = null;
+      const ctx = canvasEl.getContext('2d');
+      ctx?.clearRect(0, 0, canvasEl.width, canvasEl.height);
     };
-  }, [screen, activeGame]);
+  }, [screen, loadState.status, activeGame]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -329,7 +379,7 @@ export const App: React.FC = () => {
       {isLoading ? <DidaLoader /> : null}
       <GameShell
       screen={screen}
-      gameTitle={activeGame?.title}
+      gameTitle={selectedEntry?.title ?? activeGame?.title}
       gameStatus={gameStatus}
       hud={{ ...hud, bestScore: activeBestScore }}
       totalKafals={saveState.totalKafals}
@@ -347,6 +397,12 @@ export const App: React.FC = () => {
           onUnlockGame={handleUnlockGame}
           onSelectCharacter={handleSelectCharacter}
         />
+      ) : loadState.status === 'loading' || !activeGame ? (
+        <GameLoader
+          title={selectedEntry?.title ?? 'Loading trail'}
+          loaded={loadState.loaded}
+          total={loadState.total}
+        />
       ) : (
         <div className="relative w-full h-full flex flex-col items-center justify-center p-2 sm:p-4 gap-2 sm:gap-3">
           {/* Active 16-bit Stage: portrait arcade cabinet for Khet Bacha, 16:10 on desktop for others */}
@@ -358,6 +414,7 @@ export const App: React.FC = () => {
             }`}
           >
             <canvas
+              key={activeGame.id}
               ref={canvasRef}
               className="w-full h-full pixelated block touch-none cursor-pointer"
             />

@@ -1,3 +1,5 @@
+import { getAsset, loadGameAssets } from '../../shared/assetLoader';
+
 export interface SpriteRect {
   x: number;
   y: number;
@@ -37,40 +39,21 @@ export interface CachedSprite {
   h: number;
 }
 
+const SRC_KHET_BG = '/assets/khet-bacha/bg.png';
+const SRC_KHET_SHEET = '/assets/khet-bacha/spritesheet..png';
+
 class KhetBachaAssetStore {
-  private bgImg: HTMLImageElement | null = null;
-  private sheetImg: HTMLImageElement | null = null;
-  private bgLoaded = false;
-  private sheetLoaded = false;
   private spriteCache = new Map<string, CachedSprite>();
   private bgCacheKey = '';
   private bgCacheCanvas: HTMLCanvasElement | null = null;
-  private loadingStarted = false;
+  private cachedSheetRef: HTMLImageElement | null = null;
 
   public ensureLoaded(): void {
-    if (this.loadingStarted || typeof Image === 'undefined') return;
-    this.loadingStarted = true;
-
-    const bg = new Image();
-    bg.onload = () => {
-      this.bgLoaded = bg.naturalWidth > 0;
-      this.bgCacheKey = '';
-      this.bgCacheCanvas = null;
-    };
-    bg.src = '/assets/khet-bacha/bg.png';
-    this.bgImg = bg;
-
-    const sheet = new Image();
-    sheet.onload = () => {
-      this.sheetLoaded = sheet.naturalWidth > 0;
-      this.spriteCache.clear();
-    };
-    sheet.src = '/assets/khet-bacha/spritesheet..png';
-    this.sheetImg = sheet;
+    void loadGameAssets('khet-bacha');
   }
 
   public isReady(): boolean {
-    return this.bgLoaded && this.sheetLoaded;
+    return Boolean(getAsset(SRC_KHET_BG) && getAsset(SRC_KHET_SHEET));
   }
 
   public getBackgroundCanvas(
@@ -79,7 +62,8 @@ class KhetBachaAssetStore {
     srcY: number,
     srcH: number,
   ): HTMLCanvasElement | null {
-    if (!this.bgLoaded || !this.bgImg) return null;
+    const bgImg = getAsset(SRC_KHET_BG);
+    if (!bgImg) return null;
 
     const key = `${targetW}x${targetH}:${Math.round(srcY)}:${Math.round(srcH)}`;
     if (this.bgCacheCanvas && this.bgCacheKey === key) {
@@ -95,13 +79,13 @@ class KhetBachaAssetStore {
     cctx.imageSmoothingEnabled = true;
     cctx.imageSmoothingQuality = 'high';
 
-    const imgW = this.bgImg.naturalWidth;
-    const imgH = this.bgImg.naturalHeight;
+    const imgW = bgImg.naturalWidth;
+    const imgH = bgImg.naturalHeight;
     const clampedSrcY = Math.max(0, Math.min(imgH - 10, srcY));
     const clampedSrcH = Math.max(10, Math.min(imgH - clampedSrcY, srcH));
 
     cctx.drawImage(
-      this.bgImg,
+      bgImg,
       0,
       clampedSrcY,
       imgW,
@@ -112,7 +96,6 @@ class KhetBachaAssetStore {
       targetH,
     );
 
-    // Cleanly patch the tiny bottom-right corner mark if it lies inside the rendered frame
     const markTopBgY = 2540;
     const markBotBgY = 2616;
     if (clampedSrcY + clampedSrcH > markTopBgY) {
@@ -123,7 +106,7 @@ class KhetBachaAssetStore {
       const dw = Math.ceil(95 * scaleX);
       const dh = Math.ceil((markBotBgY - markTopBgY) * scaleY);
       cctx.drawImage(
-        this.bgImg,
+        bgImg,
         1120,
         markTopBgY,
         95,
@@ -141,7 +124,13 @@ class KhetBachaAssetStore {
   }
 
   public getSprite(key: SpriteKey, targetH: number): CachedSprite | null {
-    if (!this.sheetLoaded || !this.sheetImg) return null;
+    const sheetImg = getAsset(SRC_KHET_SHEET);
+    if (!sheetImg) return null;
+
+    if (this.cachedSheetRef !== sheetImg) {
+      this.cachedSheetRef = sheetImg;
+      this.spriteCache.clear();
+    }
 
     const rect = SPRITE_ATLAS[key];
     const targetW = Math.max(1, Math.round((rect.w / rect.h) * targetH));
@@ -158,7 +147,7 @@ class KhetBachaAssetStore {
     nctx.imageSmoothingEnabled = true;
     nctx.imageSmoothingQuality = 'high';
     nctx.drawImage(
-      this.sheetImg,
+      sheetImg,
       rect.x,
       rect.y,
       rect.w,

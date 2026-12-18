@@ -412,6 +412,16 @@ const FRAME_STUMBLE: string[] = [
   '..OOO...........',
 ];
 
+const DADI_PALETTE: Record<string, string> = {
+  ...PALETTE,
+  T: '#1E6B47', // Forest-green Pahadi headscarf
+  G: '#2E8B57',
+  R: '#F4B41A',
+  V: '#9E2A2B', // Crimson-maroon woolen sadri
+  r: '#D97706',
+  P: '#5C3A28', // Warm woolen ghagra skirt tone
+};
+
 export interface DrawDidaOptions {
   x: number;
   y: number;
@@ -421,6 +431,7 @@ export interface DrawDidaOptions {
   flipX?: boolean;
   flashWhite?: boolean;
   hasExtraKafalGlow?: boolean;
+  character?: 'dida' | 'dadi';
 }
 
 function selectFrame(state: DidaAnimState, timeMs: number): string[] {
@@ -469,8 +480,10 @@ export function drawDida(ctx: CanvasRenderingContext2D, options: DrawDidaOptions
     timeMs,
     flipX = false,
     flashWhite = false,
+    character = 'dida',
   } = options;
 
+  const activePalette = character === 'dadi' ? DADI_PALETTE : PALETTE;
   const frame = selectFrame(state, timeMs);
   const startX = Math.round(x);
   const startY = Math.round(y);
@@ -480,7 +493,7 @@ export function drawDida(ctx: CanvasRenderingContext2D, options: DrawDidaOptions
     for (let col = 0; col < line.length; col++) {
       const ch = line[col];
       if (ch === '.') continue;
-      const color = flashWhite ? '#FFF6E5' : PALETTE[ch];
+      const color = flashWhite ? '#FFF6E5' : activePalette[ch];
       if (!color) continue;
 
       const drawCol = flipX ? DIDA_GRID_WIDTH - 1 - col : col;

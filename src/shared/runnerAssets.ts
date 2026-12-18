@@ -1,3 +1,5 @@
+import { getAsset, loadGameAssets } from './assetLoader';
+
 export interface SpriteBox {
   x: number;
   y: number;
@@ -9,15 +11,6 @@ interface SheetMetadata {
   boxes: Map<string, SpriteBox>;
   sourceCanvas?: HTMLCanvasElement;
 }
-
-const SHEET_GRID_CONFIG: Record<string, { rows: number; cols: number; stripWhiteBg?: boolean }> = {
-  '/assets/shared/sprites-scenery.png': { rows: 3, cols: 4 },
-  '/assets/shared/sprites-obstacles.png': { rows: 2, cols: 4 },
-  '/assets/shared/sprites-predators.png': { rows: 3, cols: 3 },
-  '/assets/shared/sprites-dida-dadi.png': { rows: 2, cols: 7 },
-  '/assets/shared/sprites-trail-platforms.png': { rows: 3, cols: 5 },
-  '/assets/shared/sprites-terrain-biomes.png': { rows: 3, cols: 4, stripWhiteBg: true },
-};
 
 const sheetMetaCache = new WeakMap<HTMLImageElement, SheetMetadata>();
 const seamlessBackdropCache = new WeakMap<HTMLImageElement, HTMLCanvasElement>();
@@ -249,11 +242,13 @@ function getSheetMetadata(
   img: HTMLImageElement,
   rows: number,
   cols: number,
-  stripWhiteBg = false,
+  stripWhiteBg?: boolean,
 ): SheetMetadata {
   const cached = sheetMetaCache.get(img);
   if (cached) return cached;
-  const meta = scanSheetBoxes(img, rows, cols, stripWhiteBg);
+  const autoStrip =
+    stripWhiteBg ?? img.src.includes('sprites-terrain-biomes');
+  const meta = scanSheetBoxes(img, rows, cols, autoStrip);
   sheetMetaCache.set(img, meta);
   return meta;
 }
@@ -375,145 +370,69 @@ export function getSeamlessBackdrop(img: HTMLImageElement): HTMLCanvasElement | 
   return c;
 }
 
+const SRC_BG_DAY = '/assets/shared/bg-day-trail.png';
+const SRC_BG_DUSK = '/assets/shared/bg-dusk-trail.png';
+const SRC_SCENERY = '/assets/shared/sprites-scenery.png';
+const SRC_OBSTACLES = '/assets/shared/sprites-obstacles.png';
+const SRC_PREDATORS = '/assets/shared/sprites-predators.png';
+const SRC_DIDA_DADI = '/assets/shared/sprites-dida-dadi.png';
+const SRC_TRAIL_PLATFORMS = '/assets/shared/sprites-trail-platforms.png';
+const SRC_TERRAIN_BIOMES = '/assets/shared/sprites-terrain-biomes.png';
+
 class RunnerAssetsStore {
-  public bgDayTrail: HTMLImageElement | null = null;
-  public bgDuskTrail: HTMLImageElement | null = null;
-  public spritesScenery: HTMLImageElement | null = null;
-  public spritesObstacles: HTMLImageElement | null = null;
-  public spritesPredators: HTMLImageElement | null = null;
-  public spritesDidaDadi: HTMLImageElement | null = null;
-  public spritesTrailPlatforms: HTMLImageElement | null = null;
-  public spritesTerrainBiomes: HTMLImageElement | null = null;
-
-  public bgDayLoaded = false;
-  public bgDuskLoaded = false;
-  public sceneryLoaded = false;
-  public obstaclesLoaded = false;
-  public predatorsLoaded = false;
-  public didaDadiLoaded = false;
-  public trailPlatformsLoaded = false;
-  public terrainBiomesLoaded = false;
-
-  private readyPromise: Promise<void> | null = null;
-
-  public isAllLoaded(): boolean {
-    return (
-      this.bgDayLoaded &&
-      this.bgDuskLoaded &&
-      this.sceneryLoaded &&
-      this.obstaclesLoaded &&
-      this.predatorsLoaded &&
-      this.didaDadiLoaded &&
-      this.trailPlatformsLoaded &&
-      this.terrainBiomesLoaded
-    );
+  public get bgDayTrail(): HTMLImageElement | null {
+    return getAsset(SRC_BG_DAY) ?? null;
+  }
+  public get bgDuskTrail(): HTMLImageElement | null {
+    return getAsset(SRC_BG_DUSK) ?? null;
+  }
+  public get spritesScenery(): HTMLImageElement | null {
+    return getAsset(SRC_SCENERY) ?? null;
+  }
+  public get spritesObstacles(): HTMLImageElement | null {
+    return getAsset(SRC_OBSTACLES) ?? null;
+  }
+  public get spritesPredators(): HTMLImageElement | null {
+    return getAsset(SRC_PREDATORS) ?? null;
+  }
+  public get spritesDidaDadi(): HTMLImageElement | null {
+    return getAsset(SRC_DIDA_DADI) ?? null;
+  }
+  public get spritesTrailPlatforms(): HTMLImageElement | null {
+    return getAsset(SRC_TRAIL_PLATFORMS) ?? null;
+  }
+  public get spritesTerrainBiomes(): HTMLImageElement | null {
+    return getAsset(SRC_TERRAIN_BIOMES) ?? null;
   }
 
-  public ensureLoaded(): Promise<void> {
-    if (this.readyPromise) return this.readyPromise;
-    if (typeof Image === 'undefined') {
-      this.readyPromise = Promise.resolve();
-      return this.readyPromise;
-    }
+  public get bgDayLoaded(): boolean {
+    return Boolean(this.bgDayTrail);
+  }
+  public get bgDuskLoaded(): boolean {
+    return Boolean(this.bgDuskTrail);
+  }
+  public get sceneryLoaded(): boolean {
+    return Boolean(this.spritesScenery);
+  }
+  public get obstaclesLoaded(): boolean {
+    return Boolean(this.spritesObstacles);
+  }
+  public get predatorsLoaded(): boolean {
+    return Boolean(this.spritesPredators);
+  }
+  public get didaDadiLoaded(): boolean {
+    return Boolean(this.spritesDidaDadi);
+  }
+  public get trailPlatformsLoaded(): boolean {
+    return Boolean(this.spritesTrailPlatforms);
+  }
+  public get terrainBiomesLoaded(): boolean {
+    return Boolean(this.spritesTerrainBiomes);
+  }
 
-    const tasks: Array<Promise<void>> = [];
-
-    const loadImg = (
-      src: string,
-      assign: (img: HTMLImageElement) => void,
-      onReady: (img: HTMLImageElement) => void,
-    ) => {
-      tasks.push(
-        new Promise<void>((resolve) => {
-          const img = new Image();
-          img.onload = () => {
-            if (img.naturalWidth > 0 && img.naturalHeight > 0) {
-              onReady(img);
-            }
-            resolve();
-          };
-          img.onerror = () => resolve();
-          img.src = src;
-          assign(img);
-        }),
-      );
-    };
-
-    loadImg(
-      '/assets/shared/bg-day-trail.png',
-      (img) => { this.bgDayTrail = img; },
-      (img) => {
-        getSeamlessBackdrop(img);
-        this.bgDayLoaded = true;
-      },
-    );
-    loadImg(
-      '/assets/shared/bg-dusk-trail.png',
-      (img) => { this.bgDuskTrail = img; },
-      (img) => {
-        getSeamlessBackdrop(img);
-        this.bgDuskLoaded = true;
-      },
-    );
-    loadImg(
-      '/assets/shared/sprites-scenery.png',
-      (img) => { this.spritesScenery = img; },
-      (img) => {
-        const cfg = SHEET_GRID_CONFIG['/assets/shared/sprites-scenery.png'];
-        getSheetMetadata(img, cfg.rows, cfg.cols);
-        this.sceneryLoaded = true;
-      },
-    );
-    loadImg(
-      '/assets/shared/sprites-obstacles.png',
-      (img) => { this.spritesObstacles = img; },
-      (img) => {
-        const cfg = SHEET_GRID_CONFIG['/assets/shared/sprites-obstacles.png'];
-        getSheetMetadata(img, cfg.rows, cfg.cols);
-        this.obstaclesLoaded = true;
-      },
-    );
-    loadImg(
-      '/assets/shared/sprites-predators.png',
-      (img) => { this.spritesPredators = img; },
-      (img) => {
-        const cfg = SHEET_GRID_CONFIG['/assets/shared/sprites-predators.png'];
-        getSheetMetadata(img, cfg.rows, cfg.cols);
-        this.predatorsLoaded = true;
-      },
-    );
-    loadImg(
-      '/assets/shared/sprites-dida-dadi.png',
-      (img) => { this.spritesDidaDadi = img; },
-      (img) => {
-        const cfg = SHEET_GRID_CONFIG['/assets/shared/sprites-dida-dadi.png'];
-        getSheetMetadata(img, cfg.rows, cfg.cols);
-        this.didaDadiLoaded = true;
-      },
-    );
-    loadImg(
-      '/assets/shared/sprites-trail-platforms.png',
-      (img) => { this.spritesTrailPlatforms = img; },
-      (img) => {
-        const cfg = SHEET_GRID_CONFIG['/assets/shared/sprites-trail-platforms.png'];
-        getSheetMetadata(img, cfg.rows, cfg.cols);
-        this.trailPlatformsLoaded = true;
-      },
-    );
-    loadImg(
-      '/assets/shared/sprites-terrain-biomes.png',
-      (img) => { this.spritesTerrainBiomes = img; },
-      (img) => {
-        const cfg = SHEET_GRID_CONFIG['/assets/shared/sprites-terrain-biomes.png'];
-        getSheetMetadata(img, cfg.rows, cfg.cols, cfg.stripWhiteBg);
-        this.terrainBiomesLoaded = true;
-      },
-    );
-
-    this.readyPromise = Promise.all(tasks).then(() => {});
-    return this.readyPromise;
+  public ensureGameLoaded(gameId: 'kafal-runner' | 'bhag-dida'): Promise<void> {
+    return loadGameAssets(gameId).then(() => {});
   }
 }
 
 export const runnerAssets = new RunnerAssetsStore();
-export const runnerAssetsReady = (): Promise<void> => runnerAssets.ensureLoaded();

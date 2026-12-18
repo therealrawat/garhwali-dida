@@ -140,7 +140,7 @@ export class BhagDidaEngine implements GameSessionController {
     this.canvas.width = LOGICAL_WIDTH;
     this.syncViewportSize(false);
     this.ctx.imageSmoothingEnabled = false;
-    runnerAssets.ensureLoaded();
+    void runnerAssets.ensureGameLoaded('bhag-dida');
 
     this.bindInputListeners();
     this.emitHud(true);

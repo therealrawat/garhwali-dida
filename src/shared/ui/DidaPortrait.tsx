@@ -1,11 +1,12 @@
 import React, { useEffect, useRef } from 'react';
+import { getAsset } from '../assetLoader';
 import {
   DIDA_GRID_HEIGHT,
   DIDA_GRID_WIDTH,
   type DidaAnimState,
   drawDida,
 } from '../dida/sprite';
-import { drawGridSprite, getGridSpriteAspect, runnerAssets } from '../runnerAssets';
+import { drawGridSprite, getGridSpriteAspect } from '../runnerAssets';
 import type { RunnerCharacter } from '../types';
 
 interface DidaPortraitProps {
@@ -24,7 +25,6 @@ export const DidaPortrait: React.FC<DidaPortraitProps> = ({
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
   useEffect(() => {
-    void runnerAssets.ensureLoaded();
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
@@ -35,8 +35,9 @@ export const DidaPortrait: React.FC<DidaPortraitProps> = ({
       ctx.imageSmoothingEnabled = false;
       ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-      const sheet = runnerAssets.spritesDidaDadi;
-      if (runnerAssets.didaDadiLoaded && sheet) {
+      // Read from cache only if already loaded by a game; never preload on the Hub
+      const sheet = getAsset('/assets/shared/sprites-dida-dadi.png');
+      if (sheet) {
         const row = character === 'dadi' ? 1 : 0;
         let col = 0;
         if (state === 'run' || state === 'sprint') {
@@ -58,6 +59,7 @@ export const DidaPortrait: React.FC<DidaPortraitProps> = ({
           pixelSize,
           state,
           timeMs,
+          character,
         });
       }
 

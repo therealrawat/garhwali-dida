@@ -108,7 +108,7 @@ export class KafalRunnerEngine implements GameSessionController {
     this.canvas.width = LOGICAL_WIDTH;
     this.syncViewportSize(false);
     this.ctx.imageSmoothingEnabled = false;
-    runnerAssets.ensureLoaded();
+    void runnerAssets.ensureGameLoaded('kafal-runner');
 
     this.bindInputListeners();
     this.emitHud(true);
