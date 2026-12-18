@@ -75,3 +75,52 @@
   border: 1px solid rgba(239, 233, 222, 0.16);
   border-radius: 4px;
 }
+
+@keyframes loader-squash {
+  0% {
+    transform: scale(1, 1);
+  }
+  30% {
+    transform: scale(1.22, 0.78) translateY(2px);
+  }
+  65% {
+    transform: scale(0.9, 1.12) translateY(-3px);
+  }
+  100% {
+    transform: scale(1, 1);
+  }
+}
+
+@keyframes loader-confetti {
+  0% {
+    opacity: 1;
+    transform: translate(0, 0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--tx, 0px), var(--ty, -18px)) scale(0.6);
+  }
+}
+
+@keyframes loader-stage-in {
+  0% {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-loader-squash {
+  animation: loader-squash 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.animate-loader-confetti {
+  animation: loader-confetti 420ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.animate-stage-in {
+  animation: loader-stage-in 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}

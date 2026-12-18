@@ -46,7 +46,7 @@ export const App: React.FC = () => {
   const [selectedEntry, setSelectedEntry] = useState<GameCatalogEntry | null>(null);
   const [activeGame, setActiveGame] = useState<GameModule | null>(null);
   const [loadState, setLoadState] = useState<{
-    status: 'loading' | 'ready';
+    status: 'loading' | 'finishing' | 'ready';
     loaded: number;
     total: number;
   }>({ status: 'ready', loaded: 1, total: 1 });
@@ -160,6 +160,15 @@ export const App: React.FC = () => {
           speedMultiplier: 1,
         });
         setActiveGame(loadedModule);
+        setLoadState((prev) => ({
+          loaded: prev.total,
+          total: prev.total,
+          status: 'finishing',
+        }));
+
+        await waitMs(250);
+        if (cancelled) return;
+
         setLoadState((prev) => ({ ...prev, status: 'ready' }));
       } catch {
         if (!cancelled) {
@@ -397,14 +406,17 @@ export const App: React.FC = () => {
           onUnlockGame={handleUnlockGame}
           onSelectCharacter={handleSelectCharacter}
         />
-      ) : loadState.status === 'loading' || !activeGame ? (
+      ) : loadState.status !== 'ready' || !activeGame ? (
         <GameLoader
+          key={selectedEntry?.id ?? 'loader'}
+          gameId={selectedEntry?.id}
           title={selectedEntry?.title ?? 'Loading trail'}
           loaded={loadState.loaded}
           total={loadState.total}
+          isFinishing={loadState.status === 'finishing'}
         />
       ) : (
-        <div className="relative w-full h-full flex flex-col items-center justify-center p-2 sm:p-4 gap-2 sm:gap-3">
+        <div className="animate-stage-in relative w-full h-full flex flex-col items-center justify-center p-2 sm:p-4 gap-2 sm:gap-3">
           {/* Active 16-bit Stage: portrait arcade cabinet for Khet Bacha, 16:10 on desktop for others */}
           <div
             className={`aipan-stage relative rounded-lg bg-[#12110F] flex items-center justify-center overflow-hidden ${
