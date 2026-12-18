@@ -1,75 +1,58 @@
-# Garhwali Dida — Pahadi 16-Bit Arcade
+# Garhwali-Dida Arcade
 
-A mobile-first, retro 16-bit style web arcade hub steeped in **Garhwal / Uttarakhand** culture, anchored by **Dida** — wearing a traditional maroon Pahadi topi, woolen sadri, and woven kandi basket.
+> *हिंडा रे! भाग दीदा! घर संभाळा!*
 
-Built with a decoupled game-module architecture so the shared shell, pixel mascot, chiptune audio, and save system power multiple games without rewriting core systems.
+Live at **[garhwali-dida.pages.dev](https://garhwali-dida.pages.dev)**
 
-## Games
+---
 
-- **Kafal Runner** *(Playable)* — Sprint across Garhwali khet terraces, leap over deodar logs, boulders, thorny kilmora bushes, and swooping crows, hop onto wooden machan platforms, and collect wild crimson & golden Kafal berries.
-- **Auli Downhill** *(Upcoming)* — Alpine ski slalom through snowy Bugyal slopes.
-- **Ghughuti's Ascent** *(Upcoming)* — Vertical temple-step climber.
-- **Aipan Breaker** *(Upcoming)* — Sacred geometric Aipan mandala brick breaker.
+## Why I Built This
 
-## Controls
+**No white-labeling.** This isn't a generic template game with Pahadi sprites pasted on top. Every game in this arcade comes straight out of everyday life in Garhwal and Uttarakhand—the humor, the grit, and the quiet struggles people from the hills actually live through.
 
-| Action | Touch / Pointer | Keyboard |
-| --- | --- | --- |
-| Start / Jump | Tap canvas (hold briefly for higher jump) | `Space` / `W` / `ArrowUp` |
-| Fast-Drop | Swipe down while airborne | `S` / `ArrowDown` |
-| Pause / Resume | Top bar Pause button | `P` / `Escape` |
-| Mute / Unmute | Top bar Speaker button | `M` |
-| Instant Restart | End / Pause overlay button | `R` |
+**Satire as a mirror.** I use 16-bit nostalgia and dark comedy to hold up a mirror to real hill realities: chasing daylight and predators on steep mountain trails (*Kafal Runner*, *Bhag Dida*), white-knuckling landslides and overloaded shared taxis (*Doli / Sadak*), shooing stray cattle and wild boars out of terraced fields (*Khet Bacha*), and sitting with the bittersweet quiet of empty stone houses left behind by migration (*Palayan*).
 
-## Tech Stack
+**Language & belonging.** Garhwali belongs on screen—not as a footnote or a gimmick. From Devanagari cues across the loading screens (*"रीछ दगड़ नि आई जावो..."*, *"लालटेन बालणु..."*) to everyday expressions inside the games, it's built so people from the hills immediately recognize their own world and voice.
 
-- **Framework:** React 18, TypeScript, Vite
-- **Styling:** Tailwind CSS v4 (mobile-first `100dvh` viewport framing, safe-area insets, retro pixel styling)
-- **Rendering:** Native HTML5 `<canvas>` 2D API (`imageSmoothingEnabled = false`)
-- **Audio:** Web Audio API synthesized retro SFX (no external audio assets)
-- **Persistence:** `localStorage` (`totalKafals`, per-game `highScores`, `unlockedGames`, `muted`, `lastPlayedGameId`)
+---
 
-## Architecture
+## Games Lineup
 
-Game loops (`requestAnimationFrame` + fixed/clamped `dt` physics) run strictly outside React state via a `GameSessionController` interface, while React renders only the Village Hub, HUD, Pause, and Game-Over overlays.
+- **Kafal Runner** — Collecting crimson *kafals* along Garhwal trails.
+- **Bhag Dida** — Outrunning dusk and the bear on the mountain path.
+- **Auli Downhill** — High-speed snow runs down Auli's slopes.
+- **Khet Bacha** — Defending terraced *khets* from stray cows, monkeys, and charging boars with pebbles and a flying *chappal*.
+- **Palayan** — A bittersweet 3-season survival loop holding together an empty stone house, *mandua* patch, and lone lantern.
+- **Doli / Sadak** *(in progress)* — Balancing an overloaded Bolero/Maxx through potholes, landslides, and a poorly parked Alto.
 
-```text
-src/
-├── shared/
-│   ├── dida/
-│   │   ├── sprite.ts          # Reusable 16x20 pixel-art Dida renderer (idle, run, jump, fall, hurt)
-│   │   └── theme.ts           # Pahadi topi, sadri, kandi & Garhwal world palette
-│   ├── ui/
-│   │   ├── DidaPortrait.tsx   # Animated canvas mascot preview for Hub & End screens
-│   │   ├── EndOverlay.tsx     # Score summary, Kafal stash, instant restart & Hub navigation
-│   │   ├── GameShell.tsx      # Full-viewport 100dvh arcade wrapper, HUD, pause & mute
-│   │   ├── HubOverlay.tsx     # Village Arcade game switcher
-│   │   └── PixelIcons.tsx     # Crisp pixel-art SVG icons
-│   ├── audio.ts               # Web Audio API chiptune SFX synthesizer
-│   ├── storage.ts             # Unified localStorage save state helpers
-│   └── types.ts               # Shared GameModule & SaveState contracts
-├── games/
-│   ├── kafal-runner/
-│   │   ├── constants.ts       # Physics, coyote time, jump buffer, speed curve
-│   │   ├── engine.ts          # Clamped-dt loop, collisions, particles & HUD sync
-│   │   ├── renderer.ts        # Parallax Himalayas, khet terraces, pathal houses, jhula pul
-│   │   ├── spawner.ts         # Pattern-based obstacle, platform & Kafal spawner
-│   │   └── index.tsx          # GameModule definition
-│   └── registry.ts            # Active & upcoming game modules
-├── App.tsx
-└── main.tsx
-```
+---
 
-## Getting Started
+## Tech Stack & Architecture
+
+- **Frontend:** React 18, Vite, TypeScript, Tailwind CSS v4, and native HTML5 `<canvas>` 2D (`imageSmoothingEnabled = false`) for crisp 16-bit pixel art.
+- **Audio:** Synthesized Web Audio API foley—rain ambience, brass buckets, footsteps on mud and stone, lamp matches, animal calls, and stone impacts—with zero external audio files.
+- **Architecture:** Decoupled game loops (`requestAnimationFrame` + clamped `dt`) outside React state, lazy-loaded per-game manifests, and zero-asset interactive Garhwali loading screens while sprites decode.
+- **Assets & Hosting:** Lossless WebP sprite sheets served from **Cloudflare R2** (`garhwali-dida` bucket) with CORS-safe preloading (`crossOrigin = 'anonymous'`); deployed on **Cloudflare Pages**.
+- **State:** `localStorage` for high scores, collected *kafals*, unlocked games, character toggle (*Dida* / *Dadi*), and mute preference.
+
+---
+
+## Running Locally
 
 ```bash
 npm install
+cp .env.example .env
+# Set VITE_ASSET_BASE_URL to the public R2 URL (default fallback points to the garhwali-dida R2 bucket)
 npm run dev
 ```
 
 ### Scripts
 
-- `npm run dev` — Start the Vite development server
-- `npm run typecheck` — Run TypeScript type checking (`tsc --noEmit`)
-- `npm run build` — Type-check and build the static production bundle into `dist/`
+- `npm run dev` — Start the Vite dev server
+- `npm run typecheck` — Run `tsc --noEmit`
+- `npm run build` — Type-check and build production assets into `dist/`
 - `npm run preview` — Preview the production build locally
+
+---
+
+Built solo from Uttarakhand, for the hills.
