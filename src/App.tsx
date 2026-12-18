@@ -430,7 +430,8 @@ export const App: React.FC = () => {
             <div className="shrink-0 flex items-center gap-3 sm:gap-4 font-mono-num text-[#ABA396]">
               {activeGame?.id === 'kafal-runner' ||
               activeGame?.id === 'bhag-dida' ||
-              activeGame?.id === 'khet-bacha' ? (
+              activeGame?.id === 'khet-bacha' ||
+              activeGame?.id === 'auli-downhill' ? (
                 <button
                   type="button"
                   onClick={() =>

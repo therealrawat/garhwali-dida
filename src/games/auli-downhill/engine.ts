@@ -1,5 +1,7 @@
 import { sfx } from '../../shared/audio';
+import { loadGameAssets } from '../../shared/assetLoader';
 import type { DidaAnimState } from '../../shared/dida/sprite';
+import { getSelectedCharacter } from '../../shared/storage';
 import type {
   GameCallbacks,
   GameSessionController,
@@ -136,6 +138,7 @@ export class AuliDownhillEngine implements GameSessionController {
     this.bindInputListeners();
     this.emitHud(true);
     this.startLoop();
+    void loadGameAssets('auli-downhill');
   }
 
   private getTargetLogicalHeight(): number {
@@ -846,6 +849,7 @@ export class AuliDownhillEngine implements GameSessionController {
       shakeX,
       shakeY,
       isIdlePrompt: this.status === 'idle',
+      character: getSelectedCharacter(),
     });
   }
 }

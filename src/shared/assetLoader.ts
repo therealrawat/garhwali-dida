@@ -26,7 +26,6 @@ export const GAME_ASSET_MANIFESTS: Record<AssetGameId, readonly string[]> = {
     '/assets/shared/sprites-trail-platforms.png',
   ],
   'auli-downhill': [
-    '/assets/auli-downhill/bg-auli.png',
     '/assets/auli-downhill/sprites-auli.png',
   ],
 };

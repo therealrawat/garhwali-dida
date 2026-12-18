@@ -1,5 +1,11 @@
+import { getAsset } from '../../shared/assetLoader';
 import { DIDA_THEME } from '../../shared/dida/theme';
 import { type DidaAnimState, drawDida } from '../../shared/dida/sprite';
+import {
+  drawGridSprite,
+  getGridSpriteAspect,
+} from '../../shared/runnerAssets';
+import type { RunnerCharacter } from '../../shared/types';
 import { DIDA_PIXEL_SIZE, LOGICAL_WIDTH } from './constants';
 import type {
   BoulderEntity,
@@ -14,6 +20,10 @@ import type {
   TreeEntity,
 } from './types';
 
+const SPRITES_AULI_SRC = '/assets/auli-downhill/sprites-auli.png';
+const AULI_SHEET_ROWS = 4;
+const AULI_SHEET_COLS = 6;
+
 export interface AuliRenderState {
   timeMs: number;
   logicalHeight: number;
@@ -23,6 +33,7 @@ export interface AuliRenderState {
   jumpHeight: number;
   didaState: DidaAnimState;
   didaFlash: boolean;
+  character: RunnerCharacter;
   chaiActive: boolean;
   chaiRatio: number;
   tracks: SkiTrackPoint[];
@@ -51,22 +62,24 @@ export function renderAuliDownhill(
   ctx.save();
   ctx.translate(Math.round(state.shakeX), Math.round(state.shakeY));
 
-  // 1. Crisp Snowy Auli Meadow Slope
-  ctx.fillStyle = '#F0F6FC';
+  const spritesAuli = getAsset(SPRITES_AULI_SRC);
+
+  // 1. Crisp Top-Down Snowy Auli Slope Surface (soft off-white #F2F7FB for eye comfort)
+  ctx.fillStyle = '#F2F7FB';
   ctx.fillRect(0, 0, LOGICAL_WIDTH, logicalHeight);
 
-  // Subtle side tree-line snowbank tint
-  ctx.fillStyle = '#E4EEF9';
+  // Subtle side tree-line snowbank grooming borders
+  ctx.fillStyle = '#E7F0F8';
   ctx.fillRect(0, 0, 10, logicalHeight);
   ctx.fillRect(LOGICAL_WIDTH - 10, 0, 10, logicalHeight);
 
-  // 2. Topographic Pale-Blue Snow Contour Lines scrolling upward
-  drawSlopeContours(ctx, scrollDistancePx, logicalHeight);
+  // 2. Top-down snow texture lines, parallel ski-track grooves & snow flecks at 1.0x slope speed
+  drawTopDownSnowSurface(ctx, scrollDistancePx, logicalHeight);
 
   // 3. Start Prayer Flags Banner (scrolls upward away from start)
   const startBannerY = Math.max(12, state.didaY - 30) - scrollDistancePx;
   if (startBannerY > -40) {
-    drawStartPrayerFlags(ctx, startBannerY, state.timeMs);
+    drawStartPrayerFlags(ctx, startBannerY, state.timeMs, spritesAuli);
   }
 
   // 4. Twin Ski Tracks left in the snow behind Dida
@@ -74,24 +87,24 @@ export function renderAuliDownhill(
 
   // 5. Wooden Jump Ramps (underneath Dida & trees)
   for (const ramp of state.ramps) {
-    drawRamp(ctx, ramp);
+    drawRamp(ctx, ramp, spritesAuli);
   }
 
   // 6. Slalom Gate Lines & Poles
   for (const gate of state.gates) {
-    drawSlalomGate(ctx, gate, state.timeMs);
+    drawSlalomGate(ctx, gate, state.timeMs, spritesAuli);
   }
 
   // 7. Collectibles (Wild Kafals & Steaming Pahadi Chai)
   for (const item of state.collectibles) {
     if (!item.collected) {
-      drawCollectible(ctx, item, state.timeMs);
+      drawCollectible(ctx, item, state.timeMs, spritesAuli);
     }
   }
 
   // 8. Snowy Boulders & Stumps
   for (const b of state.boulders) {
-    drawBoulder(ctx, b);
+    drawBoulder(ctx, b, spritesAuli);
   }
 
   // 9. Depth-sorted Deodar Pines, Dida, and Snow Leopard by bottom snow contact Y
@@ -122,11 +135,11 @@ export function renderAuliDownhill(
 
   for (const item of depthItems) {
     if (item.kind === 'tree') {
-      drawTree(ctx, item.tree);
+      drawTree(ctx, item.tree, spritesAuli);
     } else if (item.kind === 'dida') {
-      drawSkierDida(ctx, state);
+      drawSkierDida(ctx, state, spritesAuli);
     } else {
-      drawSnowLeopard(ctx, state.leopard, state.timeMs);
+      drawSnowLeopard(ctx, state.leopard, state.timeMs, spritesAuli);
     }
   }
 
@@ -136,9 +149,11 @@ export function renderAuliDownhill(
     ctx.fillRect(Math.round(p.x), Math.round(p.y), p.size, p.size);
   }
 
-  // 11. Ambient Falling Snowflakes
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
-  for (const flake of state.snowFlakes) {
+  // 11. Ambient Soft Drifting Snowflakes
+  for (let i = 0; i < state.snowFlakes.length; i++) {
+    const flake = state.snowFlakes[i];
+    ctx.fillStyle =
+      i % 2 === 0 ? 'rgba(210, 228, 245, 0.72)' : 'rgba(255, 255, 255, 0.65)';
     ctx.fillRect(Math.round(flake.x), Math.round(flake.y), flake.size, flake.size);
   }
 
@@ -163,6 +178,30 @@ export function renderAuliDownhill(
     ctx.font = 'bold 7px "Press Start 2P", monospace';
     ctx.fillStyle = '#EFE9DE';
     ctx.fillText('CHAI BOOST', 15, 19);
+
+    if (spritesAuli) {
+      const iconAspect = getGridSpriteAspect(
+        spritesAuli,
+        AULI_SHEET_ROWS,
+        AULI_SHEET_COLS,
+        3,
+        4,
+      );
+      const iconH = 10;
+      const iconW = Math.max(8, Math.round(iconH * iconAspect));
+      drawGridSprite(
+        ctx,
+        spritesAuli,
+        AULI_SHEET_ROWS,
+        AULI_SHEET_COLS,
+        3,
+        4,
+        15 + barW - iconW,
+        10,
+        iconW,
+        iconH,
+      );
+    }
 
     ctx.fillStyle = '#272420';
     ctx.fillRect(15, 22, barW, 5);
@@ -203,38 +242,144 @@ export function renderAuliDownhill(
   ctx.restore();
 }
 
-function drawSlopeContours(
+function drawSnowShadow(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  groundY: number,
+  rx: number,
+  ry = 3.5,
+): void {
+  ctx.save();
+  ctx.fillStyle = 'rgba(30, 58, 95, 0.20)';
+  ctx.beginPath();
+  ctx.ellipse(
+    Math.round(cx),
+    Math.round(groundY),
+    Math.max(2, Math.round(rx)),
+    Math.max(2, Math.round(ry)),
+    0,
+    0,
+    Math.PI * 2,
+  );
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawTopDownSnowSurface(
   ctx: CanvasRenderingContext2D,
   scrollDistancePx: number,
   logicalHeight: number,
 ): void {
-  const tileH = 96;
+  const tileH = 128;
   const shift = Math.floor(scrollDistancePx) % tileH;
 
+  ctx.save();
   for (let y = -shift; y < logicalHeight + tileH; y += tileH) {
-    ctx.fillStyle = '#E1ECF8';
-    ctx.fillRect(24, y + 18, 92, 2);
-    ctx.fillRect(108, y + 20, 44, 2);
-    ctx.fillRect(236, y + 58, 112, 2);
+    // Subtle top-down groomed slope ripples & soft wind-swept bands
+    ctx.fillStyle = '#E6EFF7';
+    ctx.fillRect(18, y + 18, 64, 2);
+    ctx.fillRect(284, y + 48, 72, 2);
+    ctx.fillRect(112, y + 92, 54, 2);
 
-    ctx.fillStyle = '#D4E3F5';
-    ctx.fillRect(62, y + 66, 74, 2);
-    ctx.fillRect(180, y + 28, 60, 2);
+    ctx.fillStyle = '#F7FAFD';
+    ctx.fillRect(36, y + 20, 44, 1);
+    ctx.fillRect(240, y + 84, 58, 2);
+    ctx.fillRect(156, y + 34, 48, 1);
+
+    // Faint parallel pre-carved ski-track grooves scrolling upward at 1.0x speed
+    ctx.fillStyle = 'rgba(196, 218, 238, 0.46)';
+    for (let s = 0; s < 5; s++) {
+      const segY = y + 8 + s * 10;
+      const dx = Math.floor(s * 0.6);
+      ctx.fillRect(72 + dx, segY, 2, 7);
+      ctx.fillRect(79 + dx, segY, 2, 7);
+    }
+    for (let s = 0; s < 5; s++) {
+      const segY = y + 58 + s * 10;
+      const dx = Math.floor(s * 0.5);
+      ctx.fillRect(298 - dx, segY, 2, 7);
+      ctx.fillRect(305 - dx, segY, 2, 7);
+    }
+
+    // Soft diagonal wind streaks across the snow surface
+    ctx.fillStyle = '#E4EEF6';
+    for (let d = 0; d < 7; d++) {
+      ctx.fillRect(184 + d * 4, y + 108 + d * 2, 4, 1);
+      ctx.fillRect(28 + d * 4, y + 74 - d, 4, 1);
+      ctx.fillRect(230 + d * 3, y + 24 + d, 3, 1);
+    }
+
+    // Gentle snow texture flecks
+    ctx.fillStyle = '#DCE8F3';
+    ctx.fillRect(52, y + 40, 2, 2);
+    ctx.fillRect(142, y + 66, 2, 2);
+    ctx.fillRect(216, y + 22, 2, 2);
+    ctx.fillRect(334, y + 98, 2, 2);
+    ctx.fillRect(262, y + 120, 2, 2);
+
+    ctx.fillStyle = '#EAF2FA';
+    ctx.fillRect(96, y + 14, 2, 2);
+    ctx.fillRect(178, y + 78, 2, 2);
+    ctx.fillRect(248, y + 44, 2, 2);
+    ctx.fillRect(318, y + 28, 2, 2);
+    ctx.fillRect(42, y + 104, 2, 2);
   }
+  ctx.restore();
 }
 
 function drawStartPrayerFlags(
   ctx: CanvasRenderingContext2D,
   y: number,
   timeMs: number,
+  spritesAuli?: HTMLImageElement,
 ): void {
-  // Timber start posts
-  ctx.fillStyle = DIDA_THEME.deodarWood;
-  ctx.fillRect(46, y, 5, 24);
-  ctx.fillRect(LOGICAL_WIDTH - 51, y, 5, 24);
   // Overhead cord
   ctx.fillStyle = '#4B5568';
   ctx.fillRect(51, y + 3, LOGICAL_WIDTH - 102, 2);
+
+  if (spritesAuli) {
+    const signAspect = getGridSpriteAspect(
+      spritesAuli,
+      AULI_SHEET_ROWS,
+      AULI_SHEET_COLS,
+      3,
+      5,
+    );
+    const sh = 24;
+    const sw = Math.round(sh * signAspect);
+    drawSnowShadow(ctx, 48, y + 23, sw * 0.4, 2.5);
+    drawSnowShadow(ctx, LOGICAL_WIDTH - 48, y + 23, sw * 0.4, 2.5);
+    drawGridSprite(
+      ctx,
+      spritesAuli,
+      AULI_SHEET_ROWS,
+      AULI_SHEET_COLS,
+      3,
+      5,
+      Math.round(48 - sw / 2),
+      Math.round(y),
+      sw,
+      sh,
+    );
+    drawGridSprite(
+      ctx,
+      spritesAuli,
+      AULI_SHEET_ROWS,
+      AULI_SHEET_COLS,
+      3,
+      5,
+      Math.round(LOGICAL_WIDTH - 48 - sw / 2),
+      Math.round(y),
+      sw,
+      sh,
+      true,
+    );
+  } else {
+    // Timber start posts
+    ctx.fillStyle = DIDA_THEME.deodarWood;
+    ctx.fillRect(46, y, 5, 24);
+    ctx.fillRect(LOGICAL_WIDTH - 51, y, 5, 24);
+  }
 
   const colors = ['#E0243C', '#F4B41A', '#FFF6E5', '#3A86B8', '#4C8C4A'];
   for (let i = 0; i < 12; i++) {
@@ -261,15 +406,48 @@ function drawSkiTracks(
   }
 }
 
-function drawRamp(ctx: CanvasRenderingContext2D, ramp: RampEntity): void {
+function drawRamp(
+  ctx: CanvasRenderingContext2D,
+  ramp: RampEntity,
+  spritesAuli?: HTMLImageElement,
+): void {
   const x = Math.round(ramp.x);
   const y = Math.round(ramp.y);
 
-  // Cast shadow below ramp lip
-  ctx.fillStyle = '#B8CDE6';
-  ctx.fillRect(x + 2, y + ramp.height, ramp.width - 2, 4);
+  drawSnowShadow(
+    ctx,
+    x + ramp.width / 2,
+    y + ramp.height,
+    ramp.width * 0.46,
+    3,
+  );
 
-  // Timber deck
+  if (spritesAuli) {
+    const aspect = getGridSpriteAspect(
+      spritesAuli,
+      AULI_SHEET_ROWS,
+      AULI_SHEET_COLS,
+      2,
+      2,
+    );
+    const dh = ramp.height + 6;
+    const dw = Math.max(ramp.width, Math.round(dh * aspect));
+    drawGridSprite(
+      ctx,
+      spritesAuli,
+      AULI_SHEET_ROWS,
+      AULI_SHEET_COLS,
+      2,
+      2,
+      Math.round(x + ramp.width / 2 - dw / 2),
+      Math.round(y + ramp.height - dh),
+      dw,
+      dh,
+    );
+    return;
+  }
+
+  // Timber deck fallback
   ctx.fillStyle = '#160F1D';
   ctx.fillRect(x, y, ramp.width, ramp.height);
   ctx.fillStyle = DIDA_THEME.deodarWood;
@@ -293,6 +471,7 @@ function drawSlalomGate(
   ctx: CanvasRenderingContext2D,
   gate: SlalomGateEntity,
   timeMs: number,
+  spritesAuli?: HTMLImageElement,
 ): void {
   const lx = Math.round(gate.x);
   const rx = Math.round(gate.x + gate.gapWidth);
@@ -302,8 +481,64 @@ function drawSlalomGate(
   ctx.fillStyle =
     gate.status === 'passed'
       ? 'rgba(76, 195, 138, 0.32)'
-      : 'rgba(158, 42, 43, 0.2)';
+      : gate.status === 'missed'
+        ? 'rgba(133, 126, 115, 0.22)'
+        : 'rgba(158, 42, 43, 0.22)';
   ctx.fillRect(lx + 4, y + 14, gate.gapWidth - 8, 3);
+
+  drawSnowShadow(ctx, lx + 2, y + 17, 5, 2.5);
+  drawSnowShadow(ctx, rx - 2, y + 17, 5, 2.5);
+
+  if (spritesAuli) {
+    const redAspect = getGridSpriteAspect(
+      spritesAuli,
+      AULI_SHEET_ROWS,
+      AULI_SHEET_COLS,
+      2,
+      0,
+    );
+    const blueAspect = getGridSpriteAspect(
+      spritesAuli,
+      AULI_SHEET_ROWS,
+      AULI_SHEET_COLS,
+      2,
+      1,
+    );
+    const dh = 24;
+    const redW = Math.max(8, Math.round(dh * redAspect));
+    const blueW = Math.max(8, Math.round(dh * blueAspect));
+
+    ctx.save();
+    if (gate.status === 'missed') {
+      ctx.globalAlpha = 0.55;
+    }
+    drawGridSprite(
+      ctx,
+      spritesAuli,
+      AULI_SHEET_ROWS,
+      AULI_SHEET_COLS,
+      2,
+      0,
+      Math.round(lx + 2 - redW / 2),
+      Math.round(y + 18 - dh),
+      redW,
+      dh,
+    );
+    drawGridSprite(
+      ctx,
+      spritesAuli,
+      AULI_SHEET_ROWS,
+      AULI_SHEET_COLS,
+      2,
+      1,
+      Math.round(rx - 2 - blueW / 2),
+      Math.round(y + 18 - dh),
+      blueW,
+      dh,
+    );
+    ctx.restore();
+    return;
+  }
 
   const flutter = Math.floor(timeMs / 220) % 2;
   const flagColor =
@@ -334,13 +569,43 @@ function drawSlalomGate(
   ctx.fillRect(rx - 10, y + 1 + (1 - flutter), 7, 5);
 }
 
-function drawBoulder(ctx: CanvasRenderingContext2D, b: BoulderEntity): void {
+function drawBoulder(
+  ctx: CanvasRenderingContext2D,
+  b: BoulderEntity,
+  spritesAuli?: HTMLImageElement,
+): void {
   const x = Math.round(b.x);
   const y = Math.round(b.y);
 
-  // Snow shadow
-  ctx.fillStyle = '#B8CDE6';
-  ctx.fillRect(x + 2, y + b.height - 2, b.width - 2, 4);
+  drawSnowShadow(ctx, x + b.width / 2, y + b.height - 1, b.width * 0.5, 3.5);
+
+  if (spritesAuli) {
+    const row = b.kind === 'boulder' ? 2 : 3;
+    const col = b.kind === 'boulder' ? 3 : 5;
+    const aspect = getGridSpriteAspect(
+      spritesAuli,
+      AULI_SHEET_ROWS,
+      AULI_SHEET_COLS,
+      row,
+      col,
+    );
+    // Size boulder closely to its 22x16 rock footprint so its visual silhouette matches the collision box
+    const dh = b.kind === 'boulder' ? b.height + 1 : b.height + 6;
+    const dw = Math.round(dh * aspect);
+    drawGridSprite(
+      ctx,
+      spritesAuli,
+      AULI_SHEET_ROWS,
+      AULI_SHEET_COLS,
+      row,
+      col,
+      Math.round(x + b.width / 2 - dw / 2),
+      Math.round(y + b.height - dh),
+      dw,
+      dh,
+    );
+    return;
+  }
 
   if (b.kind === 'boulder') {
     ctx.fillStyle = '#160F1D';
@@ -362,14 +627,47 @@ function drawBoulder(ctx: CanvasRenderingContext2D, b: BoulderEntity): void {
   }
 }
 
-function drawTree(ctx: CanvasRenderingContext2D, tree: TreeEntity): void {
+function drawTree(
+  ctx: CanvasRenderingContext2D,
+  tree: TreeEntity,
+  spritesAuli?: HTMLImageElement,
+): void {
   const x = Math.round(tree.x);
   const y = Math.round(tree.y);
   const isTall = tree.kind === 'deodar';
 
-  // Crisp angled snow shadow
-  ctx.fillStyle = '#B8CDE6';
-  ctx.fillRect(x + 4, y + tree.height - 3, tree.width - 2, 5);
+  drawSnowShadow(
+    ctx,
+    x + tree.width / 2,
+    y + tree.height - 1,
+    tree.width * 0.46,
+    4,
+  );
+
+  if (spritesAuli) {
+    const aspect = getGridSpriteAspect(
+      spritesAuli,
+      AULI_SHEET_ROWS,
+      AULI_SHEET_COLS,
+      2,
+      4,
+    );
+    const dh = tree.height + 6;
+    const dw = Math.max(tree.width, Math.round(dh * aspect));
+    drawGridSprite(
+      ctx,
+      spritesAuli,
+      AULI_SHEET_ROWS,
+      AULI_SHEET_COLS,
+      2,
+      4,
+      Math.round(x + tree.width / 2 - dw / 2),
+      Math.round(y + tree.height - dh),
+      dw,
+      dh,
+    );
+    return;
+  }
 
   if (isTall) {
     // Trunk
@@ -420,10 +718,64 @@ function drawCollectible(
   ctx: CanvasRenderingContext2D,
   item: CollectibleEntity,
   timeMs: number,
+  spritesAuli?: HTMLImageElement,
 ): void {
   const bob = Math.round(Math.sin(timeMs * 0.006 + item.bobPhase) * 2);
   const x = Math.round(item.x);
   const y = Math.round(item.y + bob);
+
+  drawSnowShadow(
+    ctx,
+    x + item.size / 2,
+    Math.round(item.y) + item.size,
+    item.size * 0.36,
+    2,
+  );
+
+  if (spritesAuli) {
+    const col = item.kind === 'kafal' ? 2 : 1;
+    const aspect = getGridSpriteAspect(
+      spritesAuli,
+      AULI_SHEET_ROWS,
+      AULI_SHEET_COLS,
+      3,
+      col,
+    );
+    const dh = item.kind === 'chai' ? 20 : item.size + 6;
+    const dw = Math.round(dh * aspect);
+    const cx = x + item.size / 2;
+
+    if (item.kind === 'chai') {
+      const grad = ctx.createRadialGradient(
+        cx,
+        y + item.size - 8,
+        2,
+        cx,
+        y + item.size - 8,
+        13,
+      );
+      grad.addColorStop(0, 'rgba(244, 180, 26, 0.34)');
+      grad.addColorStop(1, 'rgba(244, 180, 26, 0)');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(cx, y + item.size - 8, 13, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    drawGridSprite(
+      ctx,
+      spritesAuli,
+      AULI_SHEET_ROWS,
+      AULI_SHEET_COLS,
+      3,
+      col,
+      Math.round(cx - dw / 2),
+      Math.round(y + item.size - dh),
+      dw,
+      dh,
+    );
+    return;
+  }
 
   if (item.kind === 'kafal') {
     const s = item.size;
@@ -464,26 +816,92 @@ function drawCollectible(
 function drawSkierDida(
   ctx: CanvasRenderingContext2D,
   state: AuliRenderState,
+  spritesAuli?: HTMLImageElement,
 ): void {
   const shadowScale = Math.max(0.55, 1 - state.jumpHeight / 60);
-  const shadowW = Math.round(22 * shadowScale);
-  const shadowX = Math.round(state.didaX + 16 - shadowW / 2);
-  const shadowY = Math.round(state.didaY + 37);
+  const shadowRx = Math.round(13 * shadowScale);
+  const shadowX = Math.round(state.didaX + 16);
+  const shadowY = Math.round(state.didaY + 39);
 
-  // Ground snow shadow
-  ctx.fillStyle = 'rgba(130, 158, 194, 0.55)';
-  ctx.fillRect(shadowX, shadowY, shadowW, 4);
+  // Ground snow contact shadow
+  drawSnowShadow(ctx, shadowX, shadowY, shadowRx, 4);
 
-  // Chai warmth boost subtle golden aura
+  // Chai warmth boost: soft radial glow + crisp golden speed-line trails
   if (state.chaiActive) {
-    const pulse = Math.floor(state.timeMs / 120) % 2;
-    ctx.fillStyle = 'rgba(244, 180, 26, 0.28)';
-    ctx.fillRect(
-      Math.round(state.didaX - 2 - pulse),
-      Math.round(state.didaY - state.jumpHeight + 2),
-      36 + pulse * 2,
-      36,
+    const cx = Math.round(state.didaX + 16);
+    const cy = Math.round(state.didaY - state.jumpHeight + 22);
+    const glow = ctx.createRadialGradient(cx, cy, 4, cx, cy, 24);
+    glow.addColorStop(0, 'rgba(244, 180, 26, 0.32)');
+    glow.addColorStop(0.6, 'rgba(244, 180, 26, 0.12)');
+    glow.addColorStop(1, 'rgba(244, 180, 26, 0)');
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(cx, cy, 24, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Upward-streaming golden speed lines trailing behind skis
+    const tick = Math.floor(state.timeMs / 65);
+    const offsets = [-11, -5, 4, 10];
+    for (let i = 0; i < offsets.length; i++) {
+      const lx = cx + offsets[i];
+      const streamShift = ((tick + i * 3) % 5) * 3;
+      const ly = cy - 18 - streamShift;
+      ctx.fillStyle = i % 2 === 0 ? '#F4B41A' : '#FFF6E5';
+      ctx.fillRect(lx, ly, 2, 8);
+      ctx.fillStyle = 'rgba(244, 180, 26, 0.45)';
+      ctx.fillRect(lx, ly - 5, 1, 4);
+    }
+  }
+
+  if (spritesAuli) {
+    const charRow = state.character === 'dadi' ? 1 : 0;
+    let col = 0; // glide
+    let flipX = false;
+
+    if (state.didaState === 'hurt') {
+      col = 4; // crash / wipeout
+    } else if (state.didaState === 'jump') {
+      col = 2; // jump
+    } else if (state.chaiActive && state.didaState === 'ski') {
+      col = 3; // crouch / tuck during Chai speed boost
+    } else if (state.didaState === 'ski-left') {
+      col = 1; // carve mirrored left
+      flipX = true;
+    } else if (state.didaState === 'ski-right') {
+      col = 1; // carve right
+    }
+
+    const aspect = getGridSpriteAspect(
+      spritesAuli,
+      AULI_SHEET_ROWS,
+      AULI_SHEET_COLS,
+      charRow,
+      col,
     );
+    const dh = 42;
+    const dw = Math.round(dh * aspect);
+    const dx = Math.round(state.didaX + 16 - dw / 2);
+    const dy = Math.round(state.didaY - state.jumpHeight + 40 - dh);
+
+    ctx.save();
+    if (state.didaFlash) {
+      ctx.globalAlpha = 0.45;
+    }
+    drawGridSprite(
+      ctx,
+      spritesAuli,
+      AULI_SHEET_ROWS,
+      AULI_SHEET_COLS,
+      charRow,
+      col,
+      dx,
+      dy,
+      dw,
+      dh,
+      flipX,
+    );
+    ctx.restore();
+    return;
   }
 
   drawDida(ctx, {
@@ -500,16 +918,43 @@ function drawSnowLeopard(
   ctx: CanvasRenderingContext2D,
   leopard: SnowLeopardState,
   timeMs: number,
+  spritesAuli?: HTMLImageElement,
 ): void {
   const x = Math.round(leopard.x);
   const y = Math.round(leopard.y);
   const stride = Math.floor(timeMs / 110) % 2;
 
-  // Snow shadow
-  ctx.fillStyle = 'rgba(130, 158, 194, 0.5)';
-  ctx.fillRect(x + 2, y + 22, 22, 4);
+  drawSnowShadow(ctx, x + 13, y + 23, 12, 3);
 
-  // Long spotted tail trailing behind
+  if (spritesAuli) {
+    const aspect = getGridSpriteAspect(
+      spritesAuli,
+      AULI_SHEET_ROWS,
+      AULI_SHEET_COLS,
+      2,
+      5,
+    );
+    const dh = 32;
+    const dw = Math.round(dh * aspect);
+    const hop = Math.round(Math.abs(Math.sin(timeMs * 0.012)) * 2);
+    const flipX = leopard.targetX < leopard.x;
+    drawGridSprite(
+      ctx,
+      spritesAuli,
+      AULI_SHEET_ROWS,
+      AULI_SHEET_COLS,
+      2,
+      5,
+      Math.round(x + 13 - dw / 2),
+      Math.round(y + 24 - dh - hop),
+      dw,
+      dh,
+      flipX,
+    );
+    return;
+  }
+
+  // Fallback torso & tail
   ctx.fillStyle = '#160F1D';
   ctx.fillRect(x + 10 + (stride ? -2 : 2), y - 6, 4, 8);
   ctx.fillStyle = '#CFD9E6';

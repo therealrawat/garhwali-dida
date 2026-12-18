@@ -170,8 +170,17 @@ function scanSheetBoxes(
         xBands.push([Math.max(0, colStart - step), w]);
       }
 
-      for (let c = 0; c < Math.min(cols, xBands.length); c++) {
-        const [x0, x1] = xBands[c];
+      // If adjacent sprites in a row touch across cell borders, slice by uniform columns inside the row band
+      const colRanges: Array<[number, number]> =
+        xBands.length === cols
+          ? xBands
+          : Array.from({ length: cols }, (_, c) => [
+              Math.floor((c * w) / cols),
+              Math.ceil(((c + 1) * w) / cols),
+            ]);
+
+      for (let c = 0; c < colRanges.length; c++) {
+        const [x0, x1] = colRanges[c];
         let minY = y1;
         let maxY = y0;
         let minX = x1;

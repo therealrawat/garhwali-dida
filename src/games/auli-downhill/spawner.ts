@@ -92,8 +92,8 @@ export class DownhillSpawner {
         y,
         width: 22,
         height: 16,
-        hitboxInsetX: 4,
-        hitboxInsetY: 4,
+        hitboxInsetX: 2,
+        hitboxInsetY: 2,
         bumped: false,
       };
     }
