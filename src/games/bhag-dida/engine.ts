@@ -98,6 +98,7 @@ export class BhagDidaEngine implements GameSessionController {
   private predator: PredatorType = 'bagh';
   private chaseGap = CHASE_GAP_START;
   private heartbeatTimer = 0;
+  private closeGrowlTimer = 0;
   private takedownTimer = 0;
   private predatorEncounters: Record<string, number> = { bagh: 1 };
 
@@ -356,6 +357,7 @@ export class BhagDidaEngine implements GameSessionController {
     this.predator = 'bagh';
     this.chaseGap = CHASE_GAP_START;
     this.heartbeatTimer = 0;
+    this.closeGrowlTimer = 0;
     this.takedownTimer = 0;
     this.predatorEncounters = { bagh: 1 };
 
@@ -496,13 +498,22 @@ export class BhagDidaEngine implements GameSessionController {
       this.chaseGap = clamp(this.chaseGap + netDelta * dt, CHASE_GAP_MIN, CHASE_GAP_MAX);
     }
 
-    // Proximity heartbeat
+    // Proximity heartbeat & menacing close-range attack growl
     if (this.chaseGap < 44) {
       this.heartbeatTimer -= dt;
       if (this.heartbeatTimer <= 0) {
         sfx.heartbeat();
         this.heartbeatTimer = 0.55;
       }
+      if (this.chaseGap < 38) {
+        this.closeGrowlTimer -= dt;
+        if (this.closeGrowlTimer <= 0) {
+          sfx.predatorGrowl(this.predator);
+          this.closeGrowlTimer = 2.6;
+        }
+      }
+    } else if (this.closeGrowlTimer > 0) {
+      this.closeGrowlTimer = Math.max(0, this.closeGrowlTimer - dt);
     }
 
     if (this.chaseGap <= 0) {
@@ -592,7 +603,7 @@ export class BhagDidaEngine implements GameSessionController {
           this.stumbleTimer = Math.max(this.stumbleTimer, 0.14);
         }
         if (this.onSteppingStone) {
-          sfx.footstepKhet();
+          sfx.stoneStep();
         } else {
           playTerrainFootstep(this.terrain);
         }
@@ -609,7 +620,7 @@ export class BhagDidaEngine implements GameSessionController {
       if (this.footstepTimer <= 0) {
         this.footstepTimer = this.chaiTimer > 0 ? 0.14 : 0.21;
         if (this.onSteppingStone) {
-          sfx.footstepKhet();
+          sfx.stoneStep();
         } else {
           playTerrainFootstep(this.terrain);
           this.spawnParticles(
@@ -748,7 +759,7 @@ export class BhagDidaEngine implements GameSessionController {
           this.stumbleTimer = 0.65;
           this.scratchFlashTimer = 0.25;
           this.chaseGap = Math.max(0, this.chaseGap - (predMeta.stumblePenalty + 6));
-          sfx.hurt();
+          sfx.stoneCrash(0.95);
           this.shakeTimer = 0.22;
           this.spawnParticles(ox + ow / 2, oy + oh / 2, 10, '#9CA3AF');
         }

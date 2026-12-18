@@ -48,9 +48,9 @@ class RetroAudioEngine {
     document.addEventListener('visibilitychange', () => {
       if (!this.ctx) return;
       if (document.hidden && this.ctx.state === 'running') {
-        void this.ctx.suspend().catch(() => {});
+        void this.ctx.suspend().catch(() => { });
       } else if (!document.hidden && !this.muted && this.ctx.state === 'suspended') {
-        void this.ctx.resume().catch(() => {});
+        void this.ctx.resume().catch(() => { });
       }
     });
   }
@@ -82,9 +82,9 @@ class RetroAudioEngine {
       this.masterGain.gain.setValueAtTime(muted ? 0 : 1, this.ctx.currentTime);
       if (muted && this.ctx.state === 'running') {
         this.stopRainNodesImmediate();
-        void this.ctx.suspend().catch(() => {});
+        void this.ctx.suspend().catch(() => { });
       } else if (!muted && this.ctx.state === 'suspended') {
-        void this.ctx.resume().then(() => this.syncRainAmbience()).catch(() => {});
+        void this.ctx.resume().then(() => this.syncRainAmbience()).catch(() => { });
       } else if (!muted) {
         this.syncRainAmbience();
       }
@@ -115,7 +115,7 @@ class RetroAudioEngine {
         .then(() => {
           this.syncRainAmbience();
         })
-        .catch(() => {});
+        .catch(() => { });
     } else {
       this.syncRainAmbience();
     }
@@ -214,7 +214,7 @@ class RetroAudioEngine {
           );
         }
       })
-      .catch(() => {});
+      .catch(() => { });
   }
 
   private getNoiseBuffer(ctx: AudioContext): AudioBuffer {
@@ -337,7 +337,7 @@ class RetroAudioEngine {
       void ctx
         .resume()
         .then(run)
-        .catch(() => {});
+        .catch(() => { });
     }
   }
 
@@ -346,22 +346,69 @@ class RetroAudioEngine {
   }
 
   public jump(): void {
-    this.playTone(280, 620, 0.12, 'square', 0.065);
+    // Light boot push-off + cloth/air lift whoosh
+    this.playTone(135, 78, 0.045, 'triangle', 0.06, 0);
+    this.playNoise(0.085, 1350, 'bandpass', 0.048, 0.008);
+    this.playFilteredTone(220, 440, 0.11, 'triangle', 'lowpass', 900, 1600, 0.052, 0.005, 0.01);
   }
 
   public land(): void {
-    this.playTone(140, 75, 0.05, 'triangle', 0.06);
+    // Grounded earthen landing thud + soft dirt puff
+    this.playFilteredTone(150, 56, 0.085, 'triangle', 'lowpass', 520, 180, 0.105, 0, 0.004);
+    this.playNoise(0.055, 780, 'lowpass', 0.052, 0.004);
+  }
+
+  public woodLand(): void {
+    // Hollow wooden machan deck knock
+    this.playFilteredTone(230, 105, 0.07, 'triangle', 'bandpass', 540, 290, 0.1, 0, 0.003, 2.0);
+    this.playNoise(0.032, 1250, 'bandpass', 0.042, 0);
+  }
+
+  public stoneStep(): void {
+    // Solid river-stone clack + faint gadhera ripple
+    this.playTone(340, 175, 0.04, 'triangle', 0.065, 0);
+    this.playNoise(0.024, 2100, 'bandpass', 0.05, 0);
+    this.playNoise(0.055, 1300, 'bandpass', 0.022, 0.018);
+  }
+
+  public stoneCrash(intensity = 1): void {
+    // Heavy rock/boulder slam + low crunch + pebble scatter
+    const vol = Math.max(0.4, Math.min(1.2, intensity));
+    this.playNoise(0.035, 2200, 'bandpass', 0.12 * vol, 0);
+    this.playFilteredTone(140, 38, 0.19, 'triangle', 'lowpass', 620, 130, 0.16 * vol, 0, 0.003);
+    this.playTone(88, 34, 0.22, 'sine', 0.14 * vol, 0.005);
+    this.playNoise(0.14, 720, 'lowpass', 0.09 * vol, 0.018);
+    this.playNoise(0.09, 1450, 'bandpass', 0.065 * vol, 0.045);
+  }
+
+  public woodBump(intensity = 1): void {
+    // Solid deodar log / tree trunk knock + foliage/snow shake
+    const vol = Math.max(0.4, Math.min(1.2, intensity));
+    this.playFilteredTone(195, 76, 0.11, 'triangle', 'bandpass', 520, 220, 0.135 * vol, 0, 0.003, 1.8);
+    this.playTone(112, 52, 0.12, 'sine', 0.1 * vol, 0.004);
+    this.playNoise(0.12, 1650, 'bandpass', 0.055 * vol, 0.015);
+  }
+
+  public crowHit(): void {
+    // Wing-flap puff + startled crow caw + light impact
+    this.playNoise(0.075, 1100, 'bandpass', 0.07, 0);
+    this.playFilteredTone(640, 420, 0.14, 'sawtooth', 'bandpass', 1450, 920, 0.065, 0.01, 0.01, 2.4);
+    this.playFilteredTone(540, 350, 0.12, 'sawtooth', 'bandpass', 1200, 820, 0.05, 0.12, 0.01, 2.2);
   }
 
   public kafal(): void {
-    this.playTone(784, 784, 0.055, 'square', 0.06, 0);
-    this.playTone(1046.5, 1174.6, 0.09, 'square', 0.065, 0.05);
+    // Juicy berry pluck pop + warm bright marimba chime
+    this.playTone(420, 680, 0.045, 'sine', 0.05, 0);
+    this.playTone(784, 784, 0.08, 'triangle', 0.062, 0.02);
+    this.playTone(1046.5, 1080, 0.11, 'sine', 0.055, 0.06);
   }
 
   public goldenKafal(): void {
+    // Sparkly golden berry pluck + warm bell arpeggio
+    this.playTone(480, 760, 0.045, 'sine', 0.045, 0);
     const notes = [659.25, 783.99, 987.77, 1318.51];
     notes.forEach((freq, i) => {
-      this.playTone(freq, freq, 0.08, 'square', 0.06, i * 0.048);
+      this.playTone(freq, freq, 0.11, 'triangle', 0.058, 0.018 + i * 0.045);
     });
   }
 
@@ -380,8 +427,10 @@ class RetroAudioEngine {
   }
 
   public hurt(): void {
-    this.playTone(220, 65, 0.22, 'sawtooth', 0.09, 0);
-    this.playTone(150, 50, 0.24, 'square', 0.06, 0.03);
+    // Tactile stumble thud + dull body knock (warmer than raw sawtooth buzzer)
+    this.playFilteredTone(185, 58, 0.18, 'triangle', 'lowpass', 640, 170, 0.135, 0, 0.004);
+    this.playFilteredTone(140, 48, 0.2, 'sawtooth', 'lowpass', 420, 140, 0.065, 0.012, 0.008);
+    this.playNoise(0.085, 880, 'lowpass', 0.065, 0);
   }
 
   public gameOver(delayOffsetSec = 0): void {
@@ -399,28 +448,40 @@ class RetroAudioEngine {
   }
 
   public carve(): void {
-    this.playTone(210, 150, 0.045, 'triangle', 0.032);
+    // Crisp ski-edge scrape & powder snow swoosh
+    this.playNoise(0.11, 2250, 'bandpass', 0.065, 0);
+    this.playNoise(0.095, 1250, 'highpass', 0.03, 0.018);
   }
 
   public gate(): void {
-    this.playTone(587.33, 587.33, 0.055, 'square', 0.055, 0);
-    this.playTone(880.0, 987.77, 0.08, 'square', 0.06, 0.05);
+    // Nylon slalom flag snap + crisp brass gate bell ding
+    this.playNoise(0.05, 1850, 'bandpass', 0.062, 0);
+    this.playTone(784, 784, 0.11, 'triangle', 0.06, 0.012);
+    this.playTone(1174.66, 1174.66, 0.14, 'sine', 0.048, 0.032);
   }
 
   public chaiBoost(): void {
+    // Warm chai sip/steam whoosh + rising golden chime
+    this.playNoise(0.11, 1900, 'bandpass', 0.042, 0);
+    this.playFilteredTone(260, 420, 0.075, 'sine', 'lowpass', 720, 1200, 0.045, 0.01);
     const notes = [523.25, 659.25, 783.99, 1046.5, 1318.51];
     notes.forEach((freq, i) => {
-      this.playTone(freq, freq * 1.02, 0.075, 'triangle', 0.07, i * 0.045);
+      this.playTone(freq, freq * 1.01, 0.09, 'triangle', 0.062, 0.035 + i * 0.045);
     });
   }
 
   public rampLaunch(): void {
-    this.playTone(240, 740, 0.16, 'triangle', 0.075);
+    // Packed snow kicker thump + rising alpine air whoosh
+    this.playFilteredTone(150, 72, 0.07, 'triangle', 'lowpass', 480, 190, 0.095, 0, 0.004);
+    this.playNoise(0.18, 1450, 'bandpass', 0.065, 0.01);
+    this.playFilteredTone(260, 620, 0.15, 'triangle', 'lowpass', 880, 1900, 0.05, 0.015);
   }
 
   public snowCrash(): void {
-    this.playTone(170, 52, 0.2, 'sawtooth', 0.085, 0);
-    this.playTone(110, 42, 0.24, 'triangle', 0.08, 0.02);
+    // Deep snowdrift whoomp + cold powder spray + solid impact thud
+    this.playFilteredTone(145, 42, 0.22, 'triangle', 'lowpass', 460, 130, 0.14, 0, 0.004);
+    this.playNoise(0.24, 1550, 'bandpass', 0.095, 0.01);
+    this.playNoise(0.28, 620, 'lowpass', 0.085, 0.02);
   }
 
   public hop(): void {
@@ -635,12 +696,17 @@ class RetroAudioEngine {
   }
 
   public twigSnap(): void {
-    this.playNoise(0.07, 1800, 'bandpass', 0.07);
-    this.playTone(210, 90, 0.065, 'square', 0.055);
+    // Crisp dry branch crack + snapping wood pop + leaf scatter
+    this.playNoise(0.028, 2800, 'highpass', 0.1, 0);
+    this.playTone(460, 115, 0.038, 'triangle', 0.085, 0);
+    this.playNoise(0.085, 1650, 'bandpass', 0.065, 0.015);
   }
 
   public springVault(): void {
-    this.playTone(290, 720, 0.14, 'triangle', 0.07);
+    // Flexible leafy branch bounce + rising air whoosh
+    this.playFilteredTone(145, 290, 0.1, 'triangle', 'bandpass', 480, 960, 0.085, 0, 0.006, 2.0);
+    this.playNoise(0.11, 1550, 'bandpass', 0.05, 0.012);
+    this.playTone(280, 620, 0.13, 'triangle', 0.055, 0.02);
   }
 
   public heartbeat(): void {
@@ -712,25 +778,45 @@ class RetroAudioEngine {
     this.playNoise(0.032, 520, 'lowpass', 0.024, 0);
   }
 
-  public cowMoo(): void {
+  public cowMoo(delaySec = 0): void {
     // Warm low-passed formant cow moo
-    this.playFilteredTone(136, 152, 0.16, 'sawtooth', 'lowpass', 420, 480, 0.055, 0, 0.035, 1.8);
-    this.playFilteredTone(152, 112, 0.24, 'sawtooth', 'lowpass', 460, 260, 0.055, 0.15, 0.015, 1.6);
-    this.playFilteredTone(76, 58, 0.36, 'triangle', 'lowpass', 240, 180, 0.04, 0.01, 0.03);
+    this.playFilteredTone(136, 152, 0.16, 'sawtooth', 'lowpass', 420, 480, 0.068, delaySec, 0.035, 1.8);
+    this.playFilteredTone(152, 112, 0.24, 'sawtooth', 'lowpass', 460, 260, 0.068, delaySec + 0.15, 0.015, 1.6);
+    this.playFilteredTone(76, 58, 0.36, 'triangle', 'lowpass', 240, 180, 0.05, delaySec + 0.01, 0.03);
   }
 
-  public monkeyScreech(): void {
-    // Quick playful macaque chatter (no harsh square lasers)
-    this.playFilteredTone(520, 760, 0.055, 'triangle', 'bandpass', 1100, 1450, 0.042, 0, 0.008, 1.5);
-    this.playFilteredTone(660, 470, 0.06, 'triangle', 'bandpass', 1200, 900, 0.038, 0.06, 0.008, 1.5);
-    this.playFilteredTone(580, 820, 0.055, 'sine', 'bandpass', 1250, 1500, 0.036, 0.125, 0.008, 1.2);
+  public cowHurt(delaySec = 0): void {
+    // Startled cow bellow when hit by a stone/chappal
+    this.playFilteredTone(195, 128, 0.2, 'sawtooth', 'lowpass', 760, 340, 0.095, delaySec, 0.01, 1.8);
+    this.playFilteredTone(112, 74, 0.24, 'triangle', 'lowpass', 420, 200, 0.08, delaySec + 0.01, 0.012);
+    this.playNoise(0.06, 680, 'bandpass', 0.045, delaySec);
+  }
+
+  public monkeyScreech(delaySec = 0): void {
+    // Quick playful macaque chatter (attack/hop/snatch)
+    this.playFilteredTone(520, 760, 0.055, 'triangle', 'bandpass', 1100, 1450, 0.055, delaySec, 0.008, 1.5);
+    this.playFilteredTone(660, 470, 0.06, 'triangle', 'bandpass', 1200, 900, 0.05, delaySec + 0.06, 0.008, 1.5);
+    this.playFilteredTone(580, 820, 0.055, 'sine', 'bandpass', 1250, 1500, 0.048, delaySec + 0.125, 0.008, 1.2);
+  }
+
+  public monkeyHurt(delaySec = 0): void {
+    // Sharp startled macaque yelp ("EEK-EEK!") when hit
+    this.playFilteredTone(860, 1340, 0.075, 'sawtooth', 'bandpass', 1750, 2400, 0.072, delaySec, 0.005, 2.2);
+    this.playFilteredTone(1180, 690, 0.095, 'triangle', 'bandpass', 2100, 1300, 0.065, delaySec + 0.065, 0.006, 1.8);
   }
 
   public boarGrunt(delaySec = 0): void {
-    // Short deep raspy boar snort & grunt
-    this.playFilteredTone(96, 58, 0.13, 'sawtooth', 'lowpass', 360, 210, 0.065, delaySec, 0.012, 1.4);
-    this.playNoise(0.065, 620, 'bandpass', 0.048, delaySec + 0.02);
-    this.playFilteredTone(86, 54, 0.09, 'sawtooth', 'lowpass', 310, 190, 0.045, delaySec + 0.1, 0.01);
+    // Short deep raspy boar snort & grunt (attack/charge/shoo)
+    this.playFilteredTone(96, 58, 0.13, 'sawtooth', 'lowpass', 360, 210, 0.082, delaySec, 0.012, 1.4);
+    this.playNoise(0.075, 620, 'bandpass', 0.062, delaySec + 0.02);
+    this.playFilteredTone(86, 54, 0.09, 'sawtooth', 'lowpass', 310, 190, 0.058, delaySec + 0.1, 0.01);
+  }
+
+  public boarHurt(delaySec = 0): void {
+    // Sharp wild boar squeal-grunt when struck by a stone/chappal
+    this.playFilteredTone(260, 560, 0.075, 'sawtooth', 'bandpass', 980, 1650, 0.095, delaySec, 0.005, 1.9);
+    this.playFilteredTone(510, 145, 0.16, 'sawtooth', 'lowpass', 1350, 380, 0.095, delaySec + 0.055, 0.008, 1.5);
+    this.playNoise(0.085, 920, 'bandpass', 0.065, delaySec + 0.015);
   }
 
   public cropMunch(): void {

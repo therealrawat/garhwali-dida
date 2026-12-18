@@ -948,6 +948,13 @@ export class KhetBachaEngine implements GameSessionController {
             this.lastMunchSfxMs = this.elapsedMs;
             sfx.cropMunch();
           }
+          // Respective animal attack call when starting to raid a crop patch
+          if (this.elapsedMs - this.lastAnimalSfxMs >= 320) {
+            this.lastAnimalSfxMs = this.elapsedMs;
+            if (inv.kind === 'cow') sfx.cowMoo();
+            else if (inv.kind === 'monkey') sfx.monkeyScreech();
+            else sfx.boarGrunt();
+          }
           // Boar deals immediate ramming bite upon hitting a crop patch
           if (inv.kind === 'boar') {
             this.damageCropPatch(targetPatch, inv, layout);
@@ -1189,6 +1196,12 @@ export class KhetBachaEngine implements GameSessionController {
 
     // Knockback slightly toward edge if still standing
     if (inv.hp > 0) {
+      if (this.elapsedMs - this.lastAnimalSfxMs >= 160) {
+        this.lastAnimalSfxMs = this.elapsedMs;
+        if (inv.kind === 'cow') sfx.cowHurt(0.045);
+        else if (inv.kind === 'monkey') sfx.monkeyHurt(0.045);
+        else sfx.boarHurt(0.045);
+      }
       inv.stunTimer = 0.24;
       const edgePush = inv.x < LOGICAL_WIDTH / 2 ? -10 : 10;
       inv.x = clamp(inv.x + edgePush, 6, LOGICAL_WIDTH - 6);
@@ -1212,11 +1225,12 @@ export class KhetBachaEngine implements GameSessionController {
     inv.dir = inv.x < LOGICAL_WIDTH / 2 ? -1 : 1;
     inv.munchTimer = 0;
 
-    if (!fromChappal && this.elapsedMs - this.lastAnimalSfxMs >= 240) {
+    if (this.elapsedMs - this.lastAnimalSfxMs >= 200) {
       this.lastAnimalSfxMs = this.elapsedMs;
-      if (inv.kind === 'cow') sfx.cowMoo();
-      else if (inv.kind === 'monkey') sfx.monkeyScreech();
-      else sfx.boarGrunt();
+      const delay = fromChappal ? 0.04 : 0.055;
+      if (inv.kind === 'cow') sfx.cowHurt(delay);
+      else if (inv.kind === 'monkey') sfx.monkeyHurt(delay);
+      else sfx.boarHurt(delay);
     }
 
     const baseScore =

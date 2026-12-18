@@ -76,6 +76,7 @@ export class AuliDownhillEngine implements GameSessionController {
   private activePointerId: number | null = null;
   private lastCarveDir = 0;
   private carveSoundCooldown = 0;
+  private leopardGrowlCooldown = 0;
 
   // Powerups / Airborne / Hurt
   private airTimer = 0;
@@ -329,6 +330,7 @@ export class AuliDownhillEngine implements GameSessionController {
     this.pointerTargetX = null;
     this.lastCarveDir = 0;
     this.carveSoundCooldown = 0;
+    this.leopardGrowlCooldown = 0;
 
     this.airTimer = 0;
     this.chaiTimer = 0;
@@ -417,6 +419,9 @@ export class AuliDownhillEngine implements GameSessionController {
     }
     if (this.carveSoundCooldown > 0) {
       this.carveSoundCooldown = Math.max(0, this.carveSoundCooldown - dt);
+    }
+    if (this.leopardGrowlCooldown > 0) {
+      this.leopardGrowlCooldown = Math.max(0, this.leopardGrowlCooldown - dt);
     }
 
     const activeSpeed =
@@ -625,10 +630,10 @@ export class AuliDownhillEngine implements GameSessionController {
       if (hit) {
         if (hasWarmthImmunity) {
           tree.bumped = true;
-          sfx.land();
+          sfx.woodBump(0.65);
           this.spawnSnowBurst(tx + 4, ty + 4, 8, '#F4F8FF');
         } else {
-          this.triggerGameOver('Crashed into a snow-draped deodar pine.');
+          this.triggerGameOver('Crashed into a snow-draped deodar pine.', 'wood');
           return;
         }
       }
@@ -652,13 +657,18 @@ export class AuliDownhillEngine implements GameSessionController {
       if (hit) {
         if (hasWarmthImmunity) {
           b.bumped = true;
-          sfx.land();
+          if (b.kind === 'boulder') {
+            sfx.stoneCrash(0.6);
+          } else {
+            sfx.woodBump(0.6);
+          }
           this.spawnSnowBurst(bx + bw / 2, by + bh / 2, 7, '#F4F8FF');
         } else {
           this.triggerGameOver(
             b.kind === 'boulder'
               ? 'Clipped a snow-covered boulder on the slope.'
               : 'Tripped over a buried timber stump.',
+            b.kind === 'boulder' ? 'stone' : 'wood',
           );
           return;
         }
@@ -678,7 +688,7 @@ export class AuliDownhillEngine implements GameSessionController {
           color: '#9E2A2B',
           life: 1.2,
         });
-        sfx.hurt();
+        sfx.predatorGrowl('bagh');
       } else {
         this.leopard.targetX = this.didaX + 4;
         this.leopard.x += (this.leopard.targetX - this.leopard.x) * Math.min(1, dt * 3.5);
@@ -691,12 +701,18 @@ export class AuliDownhillEngine implements GameSessionController {
           this.didaY,
         );
 
+        // Warning snarl when the snow leopard closes in right behind Dida
+        if (this.leopard.y >= this.didaY - 54 && this.leopardGrowlCooldown <= 0) {
+          sfx.predatorGrowl('bagh');
+          this.leopardGrowlCooldown = 2.8;
+        }
+
         if (
           this.airTimer <= 0 &&
           this.leopard.y >= this.didaY - 8 &&
           Math.abs(this.leopard.x - this.didaX) < 22
         ) {
-          this.triggerGameOver('Caught by the Himalayan snow leopard.');
+          this.triggerGameOver('Caught by the Himalayan snow leopard.', 'leopard');
           return;
         }
       }
@@ -783,11 +799,25 @@ export class AuliDownhillEngine implements GameSessionController {
     });
   }
 
-  private triggerGameOver(reason: string): void {
+  private triggerGameOver(
+    reason: string,
+    cause: 'snow' | 'stone' | 'wood' | 'leopard' = 'snow',
+  ): void {
     this.status = 'gameover';
     this.hurtTimer = 0.5;
     this.shakeTimer = 0.28;
-    sfx.snowCrash();
+    if (cause === 'stone') {
+      sfx.stoneCrash();
+      sfx.snowCrash();
+    } else if (cause === 'wood') {
+      sfx.woodBump();
+      sfx.snowCrash();
+    } else if (cause === 'leopard') {
+      sfx.predatorGrowl('bagh');
+      sfx.slashImpact();
+    } else {
+      sfx.snowCrash();
+    }
     sfx.gameOver(0.24);
     this.spawnSnowBurst(this.didaX + 16, this.didaY + 24, 16, '#FFF6E5');
 

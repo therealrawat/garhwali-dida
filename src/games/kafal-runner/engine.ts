@@ -61,6 +61,9 @@ export class KafalRunnerEngine implements GameSessionController {
   private didaY = this.groundY - DIDA_HEIGHT;
   private didaVy = 0;
   private onGround = true;
+  private onPlatform = false;
+  private footstepTimer = 0.14;
+  private footstepAlt = false;
   private coyoteTimer = 0;
   private jumpBufferTimer = 0;
   private fastFall = false;
@@ -300,6 +303,9 @@ export class KafalRunnerEngine implements GameSessionController {
     this.didaY = this.groundY - DIDA_HEIGHT;
     this.didaVy = 0;
     this.onGround = true;
+    this.onPlatform = false;
+    this.footstepTimer = 0.14;
+    this.footstepAlt = false;
     this.coyoteTimer = 0;
     this.jumpBufferTimer = 0;
     this.fastFall = false;
@@ -389,8 +395,10 @@ export class KafalRunnerEngine implements GameSessionController {
     this.didaY += this.didaVy * dt;
 
     let landedThisFrame = false;
+    let landedOnPlatform = false;
     const wasOnGround = this.onGround;
     this.onGround = false;
+    this.onPlatform = false;
 
     // Scroll platforms & check one-way top landings
     for (const plat of this.platforms) {
@@ -409,6 +417,8 @@ export class KafalRunnerEngine implements GameSessionController {
         this.didaY = plat.y - DIDA_HEIGHT;
         this.didaVy = 0;
         this.onGround = true;
+        this.onPlatform = true;
+        landedOnPlatform = true;
         landedThisFrame = !wasOnGround;
       }
     }
@@ -418,15 +428,35 @@ export class KafalRunnerEngine implements GameSessionController {
       this.didaY = this.groundY - DIDA_HEIGHT;
       this.didaVy = 0;
       this.onGround = true;
+      this.onPlatform = false;
+      landedOnPlatform = false;
       landedThisFrame = !wasOnGround;
     }
 
     if (this.onGround) {
       this.coyoteTimer = COYOTE_TIME_SEC;
       if (landedThisFrame) {
-        sfx.land();
+        if (landedOnPlatform) {
+          sfx.woodLand();
+        } else {
+          sfx.land();
+        }
         this.spawnDust(DIDA_X + DIDA_WIDTH * 0.45, this.didaY + DIDA_HEIGHT, 4, '#C6A885');
       }
+
+      // Rhythmic trail footsteps (wood knock on machan bridges, earthy step on trail)
+      this.footstepTimer -= dt;
+      if (this.footstepTimer <= 0) {
+        const paceScale = Math.max(0.65, Math.min(1.0, BASE_SPEED / Math.max(1, this.speed)));
+        this.footstepTimer = 0.22 * paceScale;
+        if (this.onPlatform) {
+          sfx.woodLand();
+        } else {
+          sfx.footstepTrail(this.footstepAlt);
+          this.footstepAlt = !this.footstepAlt;
+        }
+      }
+
       this.tryExecuteJump();
     }
 
@@ -508,7 +538,7 @@ export class KafalRunnerEngine implements GameSessionController {
         playerBox.y + playerBox.h > oy;
 
       if (collided) {
-        this.triggerGameOver();
+        this.triggerGameOver(obs.kind);
         return;
       }
     }
@@ -584,11 +614,22 @@ export class KafalRunnerEngine implements GameSessionController {
     });
   }
 
-  private triggerGameOver(): void {
+  private triggerGameOver(obstacleKind?: Obstacle['kind']): void {
     this.status = 'gameover';
     this.hurtTimer = 0.5;
     this.shakeTimer = 0.28;
-    sfx.hurt();
+    if (obstacleKind === 'boulder') {
+      sfx.stoneCrash();
+    } else if (obstacleKind === 'log') {
+      sfx.woodBump();
+    } else if (obstacleKind === 'bush') {
+      sfx.footstepBush();
+      sfx.hurt();
+    } else if (obstacleKind === 'crow') {
+      sfx.crowHit();
+    } else {
+      sfx.hurt();
+    }
     sfx.gameOver(0.24);
     this.spawnDust(
       DIDA_X + DIDA_WIDTH * 0.5,

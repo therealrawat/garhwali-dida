@@ -81,6 +81,7 @@ export class PalayanEngine implements GameSessionController {
   private boarTimer = 3.2;
   private nextBoarId = 1;
   private munchAudioCooldown = 0;
+  private boarAttackAudioCooldown = 0;
   private footstepCooldown = 0.04;
   private footstepAlt = false;
   private shakeTimer = 0;
@@ -339,6 +340,7 @@ export class PalayanEngine implements GameSessionController {
     this.rainTimer = randRange(cfg.rainIntervalMin, cfg.rainIntervalMax);
     this.boarTimer = 2.6;
     this.munchAudioCooldown = 0;
+    this.boarAttackAudioCooldown = 0;
     this.footstepCooldown = 0.04;
     this.footstepAlt = false;
     this.shakeTimer = 0;
@@ -534,6 +536,9 @@ export class PalayanEngine implements GameSessionController {
     if (this.munchAudioCooldown > 0) {
       this.munchAudioCooldown = Math.max(0, this.munchAudioCooldown - dt);
     }
+    if (this.boarAttackAudioCooldown > 0) {
+      this.boarAttackAudioCooldown = Math.max(0, this.boarAttackAudioCooldown - dt);
+    }
     if (this.shakeTimer > 0) this.shakeTimer = Math.max(0, this.shakeTimer - dt);
 
     // 1. Character movement (keyboard or tap-to-station auto-walk)
@@ -612,6 +617,10 @@ export class PalayanEngine implements GameSessionController {
           sfx.cropMunch();
           this.spawnBurst(MANDUA_X, this.groundY - 12, 3, '#72B043');
         }
+        if (this.boarAttackAudioCooldown <= 0) {
+          this.boarAttackAudioCooldown = 2.4;
+          sfx.boarGrunt();
+        }
       } else {
         boar.x += boar.dir * (boar.speed * 2.4) * dt;
       }
@@ -636,7 +645,7 @@ export class PalayanEngine implements GameSessionController {
         if (target.hp <= 0) {
           target.state = 'fleeing';
           target.dir = target.x < MANDUA_X ? -1 : 1;
-          sfx.boarGrunt(0.065);
+          sfx.boarHurt(0.06);
           this.boarsShooed += 1;
           this.score += 30;
           if (this.boarsShooed % 2 === 0) {
@@ -644,6 +653,7 @@ export class PalayanEngine implements GameSessionController {
           }
           this.spawnCallout(target.x, target.y - 28, '+30', '#F4B41A');
         } else {
+          sfx.boarHurt(0.055);
           target.x -= target.dir * 16;
           this.score += 10;
         }
