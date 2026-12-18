@@ -1,4 +1,4 @@
-import { getAsset, loadGameAssets } from '../../shared/assetLoader';
+import { ASSET_KEYS, getAsset, loadGameAssets } from '../../shared/assetLoader';
 
 export interface SpriteRect {
   x: number;
@@ -39,8 +39,8 @@ export interface CachedSprite {
   h: number;
 }
 
-const SRC_KHET_BG = '/assets/khet-bacha/bg.png';
-const SRC_KHET_SHEET = '/assets/khet-bacha/spritesheet..png';
+const SRC_KHET_BG = ASSET_KEYS.khetBg;
+const SRC_KHET_SHEET = ASSET_KEYS.khetSheet;
 
 class KhetBachaAssetStore {
   private spriteCache = new Map<string, CachedSprite>();

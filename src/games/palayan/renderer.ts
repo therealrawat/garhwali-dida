@@ -1,4 +1,4 @@
-import { getAsset } from '../../shared/assetLoader';
+import { ASSET_KEYS, getAsset } from '../../shared/assetLoader';
 import {
   drawGridSprite,
   getGridSpriteAspect,
@@ -20,13 +20,13 @@ import type {
   StationIndex,
 } from './types';
 
-const SRC_PALAYAN = '/assets/palayan/sprites-palayan.png';
-const SRC_DIDA_DADI = '/assets/shared/sprites-dida-dadi.png';
-const SRC_HOUSES = '/assets/shared/sprites-houses.png';
-const SRC_TEMPLES = '/assets/shared/sprites-temples.png';
-const SRC_BG_DAY = '/assets/shared/bg-day-trail.png';
-const SRC_BG_DUSK = '/assets/shared/bg-dusk-trail.png';
-const SRC_TRAIL_PLATFORMS = '/assets/shared/sprites-trail-platforms.png';
+const SRC_PALAYAN = ASSET_KEYS.spritesPalayan;
+const SRC_DIDA_DADI = ASSET_KEYS.spritesDidaDadi;
+const SRC_HOUSES = ASSET_KEYS.spritesHouses;
+const SRC_TEMPLES = ASSET_KEYS.spritesTemples;
+const SRC_BG_DAY = ASSET_KEYS.bgDayTrail;
+const SRC_BG_DUSK = ASSET_KEYS.bgDuskTrail;
+const SRC_TRAIL_PLATFORMS = ASSET_KEYS.spritesTrailPlatforms;
 
 export function renderPalayan(
   ctx: CanvasRenderingContext2D,

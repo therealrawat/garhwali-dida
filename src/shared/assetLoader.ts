@@ -5,42 +5,82 @@ export type AssetGameId =
   | 'auli-downhill'
   | 'palayan';
 
+const DEFAULT_ASSET_BASE_URL =
+  'https://pub-afda1530811e4b0dbb5c85f805a3eadc.r2.dev/assets';
+const rawBaseUrl = (import.meta.env.VITE_ASSET_BASE_URL ?? '').trim();
+export const ASSET_BASE_URL = (rawBaseUrl || DEFAULT_ASSET_BASE_URL).replace(
+  /\/+$/,
+  '',
+);
+
+/**
+ * Resolves a relative asset key (e.g. 'shared/bg-day-trail.webp') against
+ * ASSET_BASE_URL (Cloudflare R2 public URL / custom domain), falling back
+ * to local '/assets/...' when VITE_ASSET_BASE_URL is unset.
+ */
+export function assetUrl(key: string): string {
+  if (/^https?:\/\//i.test(key)) return key;
+  const clean = key.replace(/^\/+/, '').replace(/^assets\//, '');
+  return ASSET_BASE_URL ? `${ASSET_BASE_URL}/${clean}` : `/assets/${clean}`;
+}
+
+export const ASSET_KEYS = {
+  // Khet Bacha
+  khetBg: 'khet-bacha/bg.webp',
+  khetSheet: 'khet-bacha/spritesheet.webp',
+  // Shared
+  bgDayTrail: 'shared/bg-day-trail.webp',
+  bgDuskTrail: 'shared/bg-dusk-trail.webp',
+  spritesDidaDadi: 'shared/sprites-dida-dadi.webp',
+  spritesScenery: 'shared/sprites-scenery.webp',
+  spritesHouses: 'shared/sprites-houses.webp',
+  spritesTemples: 'shared/sprites-temples.webp',
+  spritesObstacles: 'shared/sprites-obstacles.webp',
+  spritesPredators: 'shared/sprites-predators.webp',
+  spritesTerrainBiomes: 'shared/sprites-terrain-biomes.webp',
+  spritesTrailPlatforms: 'shared/sprites-trail-platforms.webp',
+  // Auli Downhill
+  spritesAuli: 'auli-downhill/sprites-auli.webp',
+  // Palayan
+  spritesPalayan: 'palayan/sprites-palayan.webp',
+} as const;
+
 export const GAME_ASSET_MANIFESTS: Record<AssetGameId, readonly string[]> = {
   'khet-bacha': [
-    '/assets/khet-bacha/bg.png',
-    '/assets/khet-bacha/spritesheet..png',
+    ASSET_KEYS.khetBg,
+    ASSET_KEYS.khetSheet,
   ],
   'kafal-runner': [
-    '/assets/shared/bg-day-trail.png',
-    '/assets/shared/sprites-dida-dadi.png',
-    '/assets/shared/sprites-scenery.png',
-    '/assets/shared/sprites-houses.png',
-    '/assets/shared/sprites-temples.png',
-    '/assets/shared/sprites-obstacles.png',
-    '/assets/shared/sprites-trail-platforms.png',
+    ASSET_KEYS.bgDayTrail,
+    ASSET_KEYS.spritesDidaDadi,
+    ASSET_KEYS.spritesScenery,
+    ASSET_KEYS.spritesHouses,
+    ASSET_KEYS.spritesTemples,
+    ASSET_KEYS.spritesObstacles,
+    ASSET_KEYS.spritesTrailPlatforms,
   ],
   'bhag-dida': [
-    '/assets/shared/bg-dusk-trail.png',
-    '/assets/shared/sprites-dida-dadi.png',
-    '/assets/shared/sprites-scenery.png',
-    '/assets/shared/sprites-houses.png',
-    '/assets/shared/sprites-temples.png',
-    '/assets/shared/sprites-obstacles.png',
-    '/assets/shared/sprites-predators.png',
-    '/assets/shared/sprites-terrain-biomes.png',
-    '/assets/shared/sprites-trail-platforms.png',
+    ASSET_KEYS.bgDuskTrail,
+    ASSET_KEYS.spritesDidaDadi,
+    ASSET_KEYS.spritesScenery,
+    ASSET_KEYS.spritesHouses,
+    ASSET_KEYS.spritesTemples,
+    ASSET_KEYS.spritesObstacles,
+    ASSET_KEYS.spritesPredators,
+    ASSET_KEYS.spritesTerrainBiomes,
+    ASSET_KEYS.spritesTrailPlatforms,
   ],
   'auli-downhill': [
-    '/assets/auli-downhill/sprites-auli.png',
+    ASSET_KEYS.spritesAuli,
   ],
   palayan: [
-    '/assets/palayan/sprites-palayan.png',
-    '/assets/shared/sprites-dida-dadi.png',
-    '/assets/shared/sprites-houses.png',
-    '/assets/shared/sprites-temples.png',
-    '/assets/shared/bg-day-trail.png',
-    '/assets/shared/bg-dusk-trail.png',
-    '/assets/shared/sprites-trail-platforms.png',
+    ASSET_KEYS.spritesPalayan,
+    ASSET_KEYS.spritesDidaDadi,
+    ASSET_KEYS.spritesHouses,
+    ASSET_KEYS.spritesTemples,
+    ASSET_KEYS.bgDayTrail,
+    ASSET_KEYS.bgDuskTrail,
+    ASSET_KEYS.spritesTrailPlatforms,
   ],
 };
 
@@ -52,7 +92,8 @@ function isAssetGameId(id: string): id is AssetGameId {
   return id in GAME_ASSET_MANIFESTS;
 }
 
-function loadSingleAsset(src: string): Promise<HTMLImageElement | null> {
+function loadSingleAsset(key: string): Promise<HTMLImageElement | null> {
+  const src = assetUrl(key);
   const cached = imageCache.get(src);
   if (cached) return Promise.resolve(cached);
   if (failedCache.has(src)) return Promise.resolve(null);
@@ -66,6 +107,7 @@ function loadSingleAsset(src: string): Promise<HTMLImageElement | null> {
 
   const promise = new Promise<HTMLImageElement | null>((resolve) => {
     const img = new Image();
+    img.crossOrigin = 'anonymous';
     let settled = false;
 
     const finish = (ok: boolean) => {
@@ -134,10 +176,10 @@ export async function loadGameAssets(
   return entries;
 }
 
-export function getAsset(src: string): HTMLImageElement | undefined {
-  return imageCache.get(src);
+export function getAsset(key: string): HTMLImageElement | undefined {
+  return imageCache.get(assetUrl(key));
 }
 
-export function isAssetLoaded(src: string): boolean {
-  return imageCache.has(src);
+export function isAssetLoaded(key: string): boolean {
+  return imageCache.has(assetUrl(key));
 }

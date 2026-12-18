@@ -1,4 +1,4 @@
-import { getAsset } from '../../shared/assetLoader';
+import { ASSET_KEYS, getAsset } from '../../shared/assetLoader';
 import { DIDA_THEME } from '../../shared/dida/theme';
 import { type DidaAnimState, drawDida } from '../../shared/dida/sprite';
 import {
@@ -20,7 +20,7 @@ import type {
   TreeEntity,
 } from './types';
 
-const SPRITES_AULI_SRC = '/assets/auli-downhill/sprites-auli.png';
+const SPRITES_AULI_SRC = ASSET_KEYS.spritesAuli;
 const AULI_SHEET_ROWS = 4;
 const AULI_SHEET_COLS = 6;
 

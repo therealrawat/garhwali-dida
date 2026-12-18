@@ -1,4 +1,4 @@
-import { getAsset, loadGameAssets } from './assetLoader';
+import { ASSET_KEYS, getAsset, loadGameAssets } from './assetLoader';
 
 export interface SpriteBox {
   x: number;
@@ -381,16 +381,16 @@ export function getSeamlessBackdrop(img: HTMLImageElement): HTMLCanvasElement | 
   return c;
 }
 
-const SRC_BG_DAY = '/assets/shared/bg-day-trail.png';
-const SRC_BG_DUSK = '/assets/shared/bg-dusk-trail.png';
-const SRC_SCENERY = '/assets/shared/sprites-scenery.png';
-const SRC_HOUSES = '/assets/shared/sprites-houses.png';
-const SRC_TEMPLES = '/assets/shared/sprites-temples.png';
-const SRC_OBSTACLES = '/assets/shared/sprites-obstacles.png';
-const SRC_PREDATORS = '/assets/shared/sprites-predators.png';
-const SRC_DIDA_DADI = '/assets/shared/sprites-dida-dadi.png';
-const SRC_TRAIL_PLATFORMS = '/assets/shared/sprites-trail-platforms.png';
-const SRC_TERRAIN_BIOMES = '/assets/shared/sprites-terrain-biomes.png';
+const SRC_BG_DAY = ASSET_KEYS.bgDayTrail;
+const SRC_BG_DUSK = ASSET_KEYS.bgDuskTrail;
+const SRC_SCENERY = ASSET_KEYS.spritesScenery;
+const SRC_HOUSES = ASSET_KEYS.spritesHouses;
+const SRC_TEMPLES = ASSET_KEYS.spritesTemples;
+const SRC_OBSTACLES = ASSET_KEYS.spritesObstacles;
+const SRC_PREDATORS = ASSET_KEYS.spritesPredators;
+const SRC_DIDA_DADI = ASSET_KEYS.spritesDidaDadi;
+const SRC_TRAIL_PLATFORMS = ASSET_KEYS.spritesTrailPlatforms;
+const SRC_TERRAIN_BIOMES = ASSET_KEYS.spritesTerrainBiomes;
 
 class RunnerAssetsStore {
   public get bgDayTrail(): HTMLImageElement | null {
