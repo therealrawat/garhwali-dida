@@ -236,22 +236,21 @@ export function renderKafalRunner(
 
   // 12. Idle Ready Banner
   if (state.isIdlePrompt) {
-    const pulse = Math.floor(state.timeMs / 420) % 2 === 0;
     const bannerY = Math.round(groundY * 0.44);
-    ctx.fillStyle = 'rgba(20, 14, 31, 0.72)';
-    ctx.fillRect(62, bannerY, LOGICAL_WIDTH - 124, 54);
-    ctx.strokeStyle = '#F4B41A';
-    ctx.lineWidth = 2;
-    ctx.strokeRect(63, bannerY + 1, LOGICAL_WIDTH - 126, 52);
+    ctx.fillStyle = 'rgba(22, 21, 19, 0.90)';
+    ctx.fillRect(62, bannerY, LOGICAL_WIDTH - 124, 52);
+    ctx.strokeStyle = 'rgba(239, 233, 222, 0.20)';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(62.5, bannerY + 0.5, LOGICAL_WIDTH - 125, 51);
 
     ctx.textAlign = 'center';
-    ctx.font = 'bold 10px "Press Start 2P", monospace';
-    ctx.fillStyle = '#FFF6E5';
-    ctx.fillText('KAFAL RUNNER', LOGICAL_WIDTH / 2, bannerY + 20);
+    ctx.font = '10px "Press Start 2P", monospace';
+    ctx.fillStyle = '#EFE9DE';
+    ctx.fillText('Kafal Runner', LOGICAL_WIDTH / 2, bannerY + 21);
 
-    ctx.font = '8px "Press Start 2P", monospace';
-    ctx.fillStyle = pulse ? '#F4B41A' : '#EFE9DE';
-    ctx.fillText('TAP OR SPACE TO RUN', LOGICAL_WIDTH / 2, bannerY + 40);
+    ctx.font = '7px "Press Start 2P", monospace';
+    ctx.fillStyle = '#ABA396';
+    ctx.fillText('Tap or Space to run', LOGICAL_WIDTH / 2, bannerY + 40);
     ctx.textAlign = 'left';
   }
 
@@ -632,12 +631,6 @@ function drawKafal(
   const y = Math.round(item.y + bob);
   const s = item.size;
 
-  // Glow halo for golden Kafal
-  if (item.golden) {
-    ctx.fillStyle = 'rgba(244, 180, 26, 0.28)';
-    ctx.fillRect(x - 2, y - 2, s + 4, s + 4);
-  }
-
   const obsImg = runnerAssets.spritesObstacles;
   if (runnerAssets.obstaclesLoaded && obsImg) {
     const drawH = item.golden ? 19 : 16;
@@ -646,6 +639,11 @@ function drawKafal(
     const dx = Math.round(x + s / 2 - drawW / 2);
     const dy = Math.round(y + s / 2 - drawH / 2);
     drawGridSprite(ctx, obsImg, 2, 4, 0, 0, dx, dy, drawW, drawH);
+    if (item.golden) {
+      ctx.fillStyle = '#F4B41A';
+      ctx.fillRect(dx - 3, dy + 2, 2, 2);
+      ctx.fillRect(dx + drawW + 1, dy + drawH - 4, 2, 2);
+    }
     return;
   }
 

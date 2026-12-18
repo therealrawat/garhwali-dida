@@ -175,14 +175,12 @@ export function renderBhagDida(
     }
 
     if (state.chaiActive) {
-      const pulse = Math.floor(state.timeMs / 90) % 2;
-      ctx.fillStyle = 'rgba(244, 180, 26, 0.28)';
-      ctx.fillRect(
-        Math.round(state.didaX - 3 - pulse),
-        Math.round(state.didaY - 2),
-        38 + pulse * 2,
-        44,
-      );
+      // Crisp horizontal speed-streak lines behind runner during Chai boost
+      const offset = Math.floor(state.timeMs * 0.08) % 8;
+      ctx.fillStyle = '#F4B41A';
+      ctx.fillRect(Math.round(state.didaX - 16 - offset), Math.round(state.didaY + 10), 10, 2);
+      ctx.fillRect(Math.round(state.didaX - 20 + offset), Math.round(state.didaY + 20), 12, 2);
+      ctx.fillRect(Math.round(state.didaX - 14 - offset), Math.round(state.didaY + 30), 8, 2);
     }
 
     const drewRunner = drawRunnerCharacter(ctx, {
@@ -206,11 +204,6 @@ export function renderBhagDida(
         flashWhite: state.didaFlash,
       });
     }
-
-    if (state.scratchFlash) {
-      ctx.fillStyle = 'rgba(158, 42, 43, 0.45)';
-      ctx.fillRect(Math.round(state.didaX), Math.round(state.didaY + 6), 30, 28);
-    }
   }
 
   // 7. Particles (terrain puffs, wood chips, water splashes, crimson takedown splatter)
@@ -219,45 +212,35 @@ export function renderBhagDida(
     ctx.fillRect(Math.round(p.x), Math.round(p.y), p.size, p.size);
   }
 
-  // 8. Proximity Red Edge Vignette when predator is dangerously close
-  if (!state.takedownActive && state.chaseGap < 44) {
-    const pulse = Math.floor(state.timeMs / 180) % 2 === 0;
-    if (pulse) {
-      ctx.fillStyle = 'rgba(158, 42, 43, 0.24)';
-      ctx.fillRect(0, 0, 8, logicalHeight);
-    }
-  }
-
-  // 9. Floating Popups
+  // 8. Floating Popups
   for (const ft of state.floatingTexts) {
-    ctx.font = 'bold 8px "Press Start 2P", monospace';
+    ctx.font = '7px "Press Start 2P", monospace';
     ctx.fillStyle = '#160F1D';
     ctx.fillText(ft.text, Math.round(ft.x) + 1, Math.round(ft.y) + 1);
     ctx.fillStyle = ft.color;
     ctx.fillText(ft.text, Math.round(ft.x), Math.round(ft.y));
   }
 
-  // 10. Top HUD Overlay (drawn last)
+  // 9. Top HUD Overlay (drawn last)
   drawTopHud(ctx, state);
 
-  // 11. Idle Prompt
+  // 10. Idle Prompt
   if (state.isIdlePrompt) {
-    const pulse = Math.floor(state.timeMs / 420) % 2 === 0;
     const bannerY = Math.round(groundY * 0.42);
-    ctx.fillStyle = 'rgba(22, 21, 19, 0.85)';
-    ctx.fillRect(54, bannerY, LOGICAL_WIDTH - 108, 54);
-    ctx.strokeStyle = '#9E2A2B';
-    ctx.lineWidth = 2;
-    ctx.strokeRect(55, bannerY + 1, LOGICAL_WIDTH - 110, 52);
+    ctx.fillStyle = 'rgba(22, 21, 19, 0.90)';
+    ctx.fillRect(54, bannerY, LOGICAL_WIDTH - 108, 52);
+    ctx.strokeStyle = 'rgba(239, 233, 222, 0.20)';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(54.5, bannerY + 0.5, LOGICAL_WIDTH - 109, 51);
 
     ctx.textAlign = 'center';
-    ctx.font = 'bold 10px "Press Start 2P", monospace';
+    ctx.font = '10px "Press Start 2P", monospace';
     ctx.fillStyle = '#EFE9DE';
-    ctx.fillText('BHAG DIDA', LOGICAL_WIDTH / 2, bannerY + 21);
+    ctx.fillText('Bhag Dida', LOGICAL_WIDTH / 2, bannerY + 21);
 
-    ctx.font = '8px "Press Start 2P", monospace';
-    ctx.fillStyle = pulse ? '#F4B41A' : '#EFE9DE';
-    ctx.fillText('TAP OR SPACE TO OUTRUN', LOGICAL_WIDTH / 2, bannerY + 41);
+    ctx.font = '7px "Press Start 2P", monospace';
+    ctx.fillStyle = '#ABA396';
+    ctx.fillText('Tap or Space to outrun', LOGICAL_WIDTH / 2, bannerY + 40);
     ctx.textAlign = 'left';
   }
 
@@ -560,10 +543,6 @@ function drawCollectible(
     const dx = Math.round(x + item.size / 2 - drawW / 2);
     const dy = Math.round(y + item.size / 2 - drawH / 2);
 
-    if (item.kind === 'chai') {
-      ctx.fillStyle = 'rgba(244, 180, 26, 0.24)';
-      ctx.fillRect(dx - 2, dy - 2, drawW + 4, drawH + 4);
-    }
     drawGridSprite(ctx, obsImg, 2, 4, row, col, dx, dy, drawW, drawH);
     return;
   }
@@ -598,6 +577,11 @@ function drawCollectible(
   }
 }
 
+function toSentenceCase(label: string): string {
+  const lower = label.toLowerCase();
+  return lower.charAt(0).toUpperCase() + lower.slice(1);
+}
+
 function drawTopHud(
   ctx: CanvasRenderingContext2D,
   state: BhagDidaRenderState,
@@ -607,34 +591,34 @@ function drawTopHud(
 
   // Top-left: Predator name & Chase Gap meter
   const barW = 68;
-  ctx.fillStyle = 'rgba(22, 21, 19, 0.84)';
-  ctx.fillRect(10, 8, barW + 10, 22);
-  ctx.font = 'bold 7px "Press Start 2P", monospace';
+  ctx.fillStyle = 'rgba(22, 21, 19, 0.88)';
+  ctx.fillRect(8, 8, barW + 12, 24);
+  ctx.font = '7px "Press Start 2P", monospace';
   ctx.fillStyle = pred.accentColor;
-  ctx.fillText(pred.name, 15, 18);
+  ctx.fillText(toSentenceCase(pred.name), 14, 18);
 
   const gapRatio = Math.max(0, Math.min(1, state.chaseGap / CHASE_GAP_MAX));
   ctx.fillStyle = '#272420';
-  ctx.fillRect(15, 21, barW, 5);
+  ctx.fillRect(14, 22, barW, 6);
   ctx.fillStyle = gapRatio < 0.28 ? '#E0243C' : '#4CC38A';
-  ctx.fillRect(15, 21, Math.max(2, Math.round(barW * gapRatio)), 5);
+  ctx.fillRect(14, 22, Math.max(2, Math.round(barW * gapRatio)), 6);
 
   // Top-right: Terrain Tag + Chai Sprint Bar
-  ctx.font = 'bold 7px "Press Start 2P", monospace';
-  ctx.fillStyle = 'rgba(22, 21, 19, 0.78)';
-  ctx.fillRect(LOGICAL_WIDTH - 122, 8, 112, 15);
+  ctx.font = '7px "Press Start 2P", monospace';
+  ctx.fillStyle = 'rgba(22, 21, 19, 0.84)';
+  ctx.fillRect(LOGICAL_WIDTH - 120, 8, 112, 16);
   ctx.fillStyle = '#EFE9DE';
   ctx.textAlign = 'right';
-  ctx.fillText(terrain.label, LOGICAL_WIDTH - 14, 19);
+  ctx.fillText(toSentenceCase(terrain.label), LOGICAL_WIDTH - 12, 19);
 
   if (state.chaiActive) {
     const chaiW = 72;
-    ctx.fillStyle = 'rgba(22, 21, 19, 0.84)';
-    ctx.fillRect(LOGICAL_WIDTH - chaiW - 18, 25, chaiW + 8, 10);
+    ctx.fillStyle = 'rgba(22, 21, 19, 0.88)';
+    ctx.fillRect(LOGICAL_WIDTH - chaiW - 16, 26, chaiW + 8, 10);
     ctx.fillStyle = '#F4B41A';
     ctx.fillRect(
-      LOGICAL_WIDTH - chaiW - 14,
-      27,
+      LOGICAL_WIDTH - chaiW - 12,
+      28,
       Math.max(2, Math.round(chaiW * state.chaiRatio)),
       6,
     );

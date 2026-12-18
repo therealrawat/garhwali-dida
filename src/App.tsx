@@ -381,7 +381,7 @@ export const App: React.FC = () => {
                       (saveState.selectedCharacter ?? 'dida') === 'dida' ? 'dadi' : 'dida',
                     )
                   }
-                  className="ui-control px-2 py-0.5 rounded bg-[#272420] hover:bg-[#312D28] border border-[#EFE9DE]/12 text-[#EFE9DE] capitalize cursor-pointer"
+                  className="ui-control px-2 py-1 rounded bg-[#272420] hover:bg-[#312D28] border border-[#EFE9DE]/12 text-[#EFE9DE] capitalize cursor-pointer"
                   title="Switch character between Dida and Dadi"
                 >
                   {saveState.selectedCharacter ?? 'dida'}

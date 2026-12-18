@@ -369,7 +369,7 @@ export class KafalRunnerEngine implements GameSessionController {
       this.floatingTexts.push({
         x: LOGICAL_WIDTH / 2 - 28,
         y: Math.round(this.groundY * 0.34),
-        text: `${this.nextMilestone}m!`,
+        text: `${this.nextMilestone} m`,
         color: '#F4B41A',
         life: 1.1,
         maxLife: 1.1,

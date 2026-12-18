@@ -30,26 +30,26 @@ export const HubOverlay: React.FC<HubOverlayProps> = ({
   return (
     <div className="w-full h-full overflow-y-auto px-4 py-6 sm:px-6 sm:py-8 flex flex-col items-center">
       <div className="w-full max-w-2xl flex flex-col gap-6 pb-8">
-            {/* Product Header with Live Pixel Mascot & Character Toggle */}
-            <section className="flex flex-wrap items-center justify-between gap-4">
-              <div className="flex items-center gap-4 min-w-0">
-                <DidaPortrait
-                  state="run"
-                  character={saveState.selectedCharacter ?? 'dida'}
-                  pixelSize={3}
-                />
+        {/* Product Header with Live Pixel Mascot & Character Toggle */}
+        <section className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-center gap-4 min-w-0">
+            <DidaPortrait
+              state="run"
+              character={saveState.selectedCharacter ?? 'dida'}
+              pixelSize={3}
+            />
 
-              <div className="min-w-0">
-                <h1 className="text-xl sm:text-2xl font-medium tracking-tight text-[#EFE9DE]">
-                  {(saveState.selectedCharacter ?? 'dida') === 'dadi'
-                    ? 'Garhwali Dadi'
-                    : 'Garhwali Dida'}
-                </h1>
-                <p className="text-sm sm:text-base text-[#ABA396] mt-1">
-                  Six 16-bit Pahadi arcade trails starring{' '}
-                  {(saveState.selectedCharacter ?? 'dida') === 'dadi' ? 'Dadi' : 'Dida'}
-                </p>
-              </div>
+            <div className="min-w-0">
+              <h1 className="text-xl sm:text-2xl font-medium tracking-tight text-[#EFE9DE]">
+                {(saveState.selectedCharacter ?? 'dida') === 'dadi'
+                  ? 'Garhwali Dadi'
+                  : 'Garhwali Dida'}
+              </h1>
+              <p className="text-sm sm:text-base text-[#ABA396] mt-1">
+                Six 16-bit Pahadi arcade trails starring{' '}
+                {(saveState.selectedCharacter ?? 'dida') === 'dadi' ? 'Dadi' : 'Dida'}
+              </p>
+            </div>
           </div>
 
           {onSelectCharacter ? (
@@ -65,7 +65,7 @@ export const HubOverlay: React.FC<HubOverlayProps> = ({
                     key={char}
                     type="button"
                     onClick={() => onSelectCharacter(char)}
-                    className={`ui-control h-8 px-3 rounded-md text-xs font-medium capitalize cursor-pointer ${active
+                    className={`ui-control h-8 px-3 rounded text-xs font-medium capitalize cursor-pointer ${active
                       ? 'bg-[#EFE9DE] text-[#161513]'
                       : 'text-[#ABA396] hover:text-[#EFE9DE]'
                       }`}
