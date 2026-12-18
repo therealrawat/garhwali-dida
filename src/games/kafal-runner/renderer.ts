@@ -1,5 +1,17 @@
 import { DIDA_THEME } from '../../shared/dida/theme';
 import { type DidaAnimState, drawDida } from '../../shared/dida/sprite';
+import {
+  drawGridSprite,
+  getGridSpriteAspect,
+  runnerAssets,
+} from '../../shared/runnerAssets';
+import {
+  type ActiveCloud,
+  type ActiveSceneryProp,
+  drawParallaxBackdropLayer,
+  drawParallaxCloudsLayer,
+  drawParallaxPropsLayer,
+} from '../../shared/runnerScenery';
 import { DIDA_PIXEL_SIZE, LOGICAL_WIDTH } from './constants';
 import type { KafalItem, Obstacle, Platform } from './spawner';
 
@@ -36,6 +48,8 @@ export interface RenderState {
   obstacles: Obstacle[];
   platforms: Platform[];
   kafals: KafalItem[];
+  sceneryClouds: ActiveCloud[];
+  sceneryProps: ActiveSceneryProp[];
   particles: Particle[];
   floatingTexts: FloatingText[];
   shakeX: number;
@@ -99,52 +113,63 @@ export function renderKafalRunner(
   ctx.save();
   ctx.translate(Math.round(state.shakeX), Math.round(state.shakeY));
 
-  const sky = getSkyForDistance(state.distanceMeters);
   const { groundY, logicalHeight } = state;
 
-  // 1. Banded 16-bit Himalayan Sky (proportional to groundY for tall mobile portrait)
-  const skyTopEnd = Math.max(48, Math.round(groundY * 0.38));
-  const skyMidEnd = Math.max(skyTopEnd + 40, Math.round(groundY * 0.68));
-  ctx.fillStyle = sky.top;
-  ctx.fillRect(0, 0, LOGICAL_WIDTH, skyTopEnd);
-  ctx.fillStyle = sky.mid;
-  ctx.fillRect(0, skyTopEnd, LOGICAL_WIDTH, skyMidEnd - skyTopEnd);
-  ctx.fillStyle = sky.horizon;
-  ctx.fillRect(0, skyMidEnd, LOGICAL_WIDTH, groundY - skyMidEnd);
+  // 1. Layer 1 (Back 0.10x): Wide daytime trail backdrop (fallback to procedural sky/peaks)
+  const drewBackdrop = drawParallaxBackdropLayer(
+    ctx,
+    runnerAssets.bgDayTrail,
+    runnerAssets.bgDayLoaded,
+    state.scrollDistancePx,
+    groundY,
+    LOGICAL_WIDTH,
+    '#69B1E1',
+  );
 
-  // Stars at dawn/dusk/night
-  if (sky.starAlpha > 0) {
-    ctx.fillStyle = `rgba(255, 246, 229, ${sky.starAlpha})`;
-    const starCeiling = Math.max(60, skyMidEnd - 12);
-    const starCount = logicalHeight > 360 ? 36 : 24;
-    for (let i = 0; i < starCount; i++) {
-      const sx = (i * 53 + 17) % LOGICAL_WIDTH;
-      const sy = (i * 37 + 11) % starCeiling;
-      const twinkle = (Math.floor(state.timeMs / 450) + i) % 4 === 0 ? 2 : 1;
-      ctx.fillRect(sx, sy, twinkle, twinkle);
+  if (!drewBackdrop) {
+    const sky = getSkyForDistance(state.distanceMeters);
+    const skyTopEnd = Math.max(48, Math.round(groundY * 0.38));
+    const skyMidEnd = Math.max(skyTopEnd + 40, Math.round(groundY * 0.68));
+    ctx.fillStyle = sky.top;
+    ctx.fillRect(0, 0, LOGICAL_WIDTH, skyTopEnd);
+    ctx.fillStyle = sky.mid;
+    ctx.fillRect(0, skyTopEnd, LOGICAL_WIDTH, skyMidEnd - skyTopEnd);
+    ctx.fillStyle = sky.horizon;
+    ctx.fillRect(0, skyMidEnd, LOGICAL_WIDTH, groundY - skyMidEnd);
+
+    if (sky.starAlpha > 0) {
+      ctx.fillStyle = `rgba(255, 246, 229, ${sky.starAlpha})`;
+      const starCeiling = Math.max(60, skyMidEnd - 12);
+      const starCount = logicalHeight > 360 ? 36 : 24;
+      for (let i = 0; i < starCount; i++) {
+        const sx = (i * 53 + 17) % LOGICAL_WIDTH;
+        const sy = (i * 37 + 11) % starCeiling;
+        const twinkle = (Math.floor(state.timeMs / 450) + i) % 4 === 0 ? 2 : 1;
+        ctx.fillRect(sx, sy, twinkle, twinkle);
+      }
     }
+
+    const sunY = Math.round(groundY * 0.14);
+    ctx.fillStyle = sky.sun;
+    ctx.fillRect(306, sunY, 24, 24);
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.25)';
+    ctx.fillRect(302, sunY - 4, 32, 32);
+
+    drawHimalayanPeaks(ctx, state.scrollDistancePx * 0.08, groundY, logicalHeight);
   }
 
-  // Sun / Moon Disc
-  const sunY = Math.round(groundY * 0.14);
-  ctx.fillStyle = sky.sun;
-  ctx.fillRect(306, sunY, 24, 24);
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.25)';
-  ctx.fillRect(302, sunY - 4, 32, 32);
+  // 2. Layer 2 (0.15x-0.25x): Sky clouds
+  if (!drawParallaxCloudsLayer(ctx, state.sceneryClouds, groundY)) {
+    drawClouds(ctx, state.scrollDistancePx * 0.14, groundY);
+  }
 
-  // 2. Parallax Layer 1: Towering Himalayan Snow Peaks (Chaukhamba / Nanda Devi)
-  drawHimalayanPeaks(ctx, state.scrollDistancePx * 0.08, groundY, logicalHeight);
+  // 3. Layer 3 (0.45x-0.70x): Midground modular scenery props
+  if (!drawParallaxPropsLayer(ctx, state.sceneryProps, groundY)) {
+    drawPineRidge(ctx, state.scrollDistancePx * 0.24, groundY);
+    drawTerracesAndVillage(ctx, state.scrollDistancePx * 0.48, state.timeMs, groundY);
+  }
 
-  // 3. Drifting Pixel Clouds
-  drawClouds(ctx, state.scrollDistancePx * 0.14, groundY);
-
-  // 4. Parallax Layer 2: Deodar Pine Ridges + Distant Jhula Pul
-  drawPineRidge(ctx, state.scrollDistancePx * 0.24, groundY);
-
-  // 5. Parallax Layer 3: Garhwali Khet Terraces & Pathal Houses
-  drawTerracesAndVillage(ctx, state.scrollDistancePx * 0.48, state.timeMs, groundY);
-
-  // 6. Foreground Trail & Stone Retaining Wall
+  // 4. Layer 4 (1.0x): Foreground trail, platforms, obstacles, pickups & Dida
   drawGroundTrail(ctx, state.scrollDistancePx, groundY, logicalHeight);
 
   // 7. Platforms (Machan Wooden Bridges)
@@ -428,6 +453,22 @@ function drawObstacle(
 ): void {
   const x = Math.round(obs.x);
   const y = Math.round(obs.y);
+  const obsImg = runnerAssets.spritesObstacles;
+
+  if (runnerAssets.obstaclesLoaded && obsImg && obs.kind !== 'crow') {
+    const spriteCell: Record<Exclude<Obstacle['kind'], 'crow'>, [number, number, number]> = {
+      bush: [0, 2, 24],
+      boulder: [0, 3, 22],
+      log: [1, 0, 20],
+    };
+    const [row, col, drawH] = spriteCell[obs.kind];
+    const aspect = getGridSpriteAspect(obsImg, 2, 4, row, col);
+    const drawW = Math.max(obs.width, Math.round(drawH * aspect));
+    const dx = Math.round(obs.x + obs.width / 2 - drawW / 2);
+    const dy = Math.round(obs.y + obs.height - drawH + 1);
+    drawGridSprite(ctx, obsImg, 2, 4, row, col, dx, dy, drawW, drawH);
+    return;
+  }
 
   switch (obs.kind) {
     case 'boulder': {
@@ -517,6 +558,17 @@ function drawKafal(
   if (item.golden) {
     ctx.fillStyle = 'rgba(244, 180, 26, 0.28)';
     ctx.fillRect(x - 2, y - 2, s + 4, s + 4);
+  }
+
+  const obsImg = runnerAssets.spritesObstacles;
+  if (runnerAssets.obstaclesLoaded && obsImg) {
+    const drawH = item.golden ? 19 : 16;
+    const aspect = getGridSpriteAspect(obsImg, 2, 4, 0, 0);
+    const drawW = Math.round(drawH * aspect);
+    const dx = Math.round(x + s / 2 - drawW / 2);
+    const dy = Math.round(y + s / 2 - drawH / 2);
+    drawGridSprite(ctx, obsImg, 2, 4, 0, 0, dx, dy, drawW, drawH);
+    return;
   }
 
   // Leaf stem

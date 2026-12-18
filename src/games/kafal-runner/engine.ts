@@ -1,5 +1,7 @@
 import { sfx } from '../../shared/audio';
 import type { DidaAnimState } from '../../shared/dida/sprite';
+import { runnerAssets } from '../../shared/runnerAssets';
+import { ParallaxSceneryPool } from '../../shared/runnerScenery';
 import type {
   GameCallbacks,
   GameSessionController,
@@ -75,6 +77,7 @@ export class KafalRunnerEngine implements GameSessionController {
 
   // Entities
   private spawner = new PatternSpawner();
+  private scenery = new ParallaxSceneryPool(LOGICAL_WIDTH);
   private obstacles: Obstacle[] = [];
   private platforms: Platform[] = [];
   private kafals: KafalItem[] = [];
@@ -104,6 +107,7 @@ export class KafalRunnerEngine implements GameSessionController {
     this.canvas.width = LOGICAL_WIDTH;
     this.syncViewportSize(false);
     this.ctx.imageSmoothingEnabled = false;
+    runnerAssets.ensureLoaded();
 
     this.bindInputListeners();
     this.emitHud(true);
@@ -310,6 +314,7 @@ export class KafalRunnerEngine implements GameSessionController {
     this.lastHudKafals = -1;
 
     this.spawner.reset();
+    this.scenery.reset(LOGICAL_WIDTH);
     this.obstacles = [];
     this.platforms = [];
     this.kafals = [];
@@ -332,6 +337,7 @@ export class KafalRunnerEngine implements GameSessionController {
         this.elapsedMs += dt * 1000;
         // Gentle scenic scroll in attract/idle mode
         this.scrollDistancePx += 36 * dt;
+        this.scenery.update(dt, 36, LOGICAL_WIDTH);
       } else if (this.status === 'gameover') {
         this.elapsedMs += dt * 1000;
         this.updateParticles(dt);
@@ -355,6 +361,7 @@ export class KafalRunnerEngine implements GameSessionController {
     this.speed = Math.min(MAX_SPEED, this.speed + SPEED_ACCEL_PER_SEC * dt);
     const dx = this.speed * dt;
     this.scrollDistancePx += dx;
+    this.scenery.update(dt, this.speed, LOGICAL_WIDTH);
     this.distanceMeters = Math.floor(this.scrollDistancePx * METERS_PER_PIXEL);
 
     if (this.distanceMeters >= this.nextMilestone) {
@@ -631,6 +638,8 @@ export class KafalRunnerEngine implements GameSessionController {
       obstacles: this.obstacles,
       platforms: this.platforms,
       kafals: this.kafals,
+      sceneryClouds: this.scenery.clouds,
+      sceneryProps: this.scenery.props,
       particles: this.particles,
       floatingTexts: this.floatingTexts,
       shakeX,

@@ -1,4 +1,9 @@
 import { drawDida } from '../../shared/dida/sprite';
+import {
+  drawGridSprite,
+  getGridSpriteAspect,
+  runnerAssets,
+} from '../../shared/runnerAssets';
 import { DIDA_PIXEL_SIZE } from './constants';
 import type { PredatorType } from './types';
 
@@ -50,6 +55,45 @@ export function drawPredatorChase(
 ): void {
   const px = Math.round(x);
   const stride = Math.floor(timeMs / 95) % 2;
+  const predImg = runnerAssets.spritesPredators;
+
+  if (runnerAssets.predatorsLoaded && predImg) {
+    if (kind === 'bagh') {
+      const col = Math.floor(timeMs / 135) % 2;
+      const drawH = 30;
+      const drawW = Math.round(drawH * getGridSpriteAspect(predImg, 3, 3, 0, col));
+      drawGridSprite(ctx, predImg, 3, 3, 0, col, px - 10, groundY - drawH + 1, drawW, drawH);
+      return;
+    }
+    if (kind === 'reekh') {
+      const col = Math.floor(timeMs / 150) % 2;
+      const drawH = 36;
+      const drawW = Math.round(drawH * getGridSpriteAspect(predImg, 3, 3, 1, col));
+      drawGridSprite(ctx, predImg, 3, 3, 1, col, px - 10, groundY - drawH + 1, drawW, drawH);
+      return;
+    }
+    const hoverBob = Math.round(Math.sin(timeMs * 0.007) * 3.5);
+    const col = chaseGap < 48 || Math.floor(timeMs / 240) % 2 === 1 ? 1 : 0;
+    const drawH = 42;
+    const drawW = Math.round(drawH * getGridSpriteAspect(predImg, 3, 3, 2, col));
+    const proximityBoost = chaseGap < 44 ? 0.08 : 0;
+    ctx.save();
+    ctx.globalAlpha = 0.84 + Math.sin(timeMs * 0.01) * 0.06 + proximityBoost;
+    drawGridSprite(
+      ctx,
+      predImg,
+      3,
+      3,
+      2,
+      col,
+      px - 6,
+      groundY - drawH + hoverBob,
+      drawW,
+      drawH,
+    );
+    ctx.restore();
+    return;
+  }
 
   switch (kind) {
     case 'bagh':
@@ -95,7 +139,15 @@ export function drawTakedownSequence(
       flashWhite: progress > 0.3 && progress < 0.7 && flash,
     });
 
-    drawBagh(ctx, Math.round(baghX), Math.round(baghY), Math.floor(timeMs / 90) % 2, progress > 0.35);
+    const predImg = runnerAssets.spritesPredators;
+    if (runnerAssets.predatorsLoaded && predImg) {
+      const col = progress > 0.25 ? 2 : 1;
+      const drawH = col === 2 ? 34 : 30;
+      const drawW = Math.round(drawH * getGridSpriteAspect(predImg, 3, 3, 0, col));
+      drawGridSprite(ctx, predImg, 3, 3, 0, col, Math.round(baghX) - 10, Math.round(groundY - drawH - arcY + 1), drawW, drawH);
+    } else {
+      drawBagh(ctx, Math.round(baghX), Math.round(baghY), Math.floor(timeMs / 90) % 2, progress > 0.35);
+    }
 
     // Crisp diagonal slash swipe trails
     if (progress > 0.32 && progress < 0.85) {
@@ -120,13 +172,21 @@ export function drawTakedownSequence(
       flashWhite: progress > 0.55 && progress < 0.85 && flash,
     });
 
-    drawReekh(
-      ctx,
-      Math.round(bearX),
-      groundY - (rearing ? 42 : 30),
-      Math.floor(timeMs / 100) % 2,
-      rearing,
-    );
+    const predImg = runnerAssets.spritesPredators;
+    if (runnerAssets.predatorsLoaded && predImg) {
+      const col = rearing ? 2 : 1;
+      const drawH = rearing ? 46 : 36;
+      const drawW = Math.round(drawH * getGridSpriteAspect(predImg, 3, 3, 1, col));
+      drawGridSprite(ctx, predImg, 3, 3, 1, col, Math.round(bearX) - 8, groundY - drawH + 1, drawW, drawH);
+    } else {
+      drawReekh(
+        ctx,
+        Math.round(bearX),
+        groundY - (rearing ? 42 : 30),
+        Math.floor(timeMs / 100) % 2,
+        rearing,
+      );
+    }
 
     if (progress >= 0.56 && progress < 0.92) {
       drawSlashMark(ctx, didaX + 4, groundY - 30, 26, progress);
@@ -163,6 +223,29 @@ export function drawTakedownSequence(
       ctx.fillStyle = i % 2 === 0 ? '#A8DADC' : '#9E2A2B';
       ctx.fillRect(mx, my, 3, 3);
     }
+  }
+
+  const predImg = runnerAssets.spritesPredators;
+  if (runnerAssets.predatorsLoaded && predImg) {
+    const col = progress >= 0.45 ? 2 : 1;
+    const drawH = 44;
+    const drawW = Math.round(drawH * getGridSpriteAspect(predImg, 3, 3, 2, col));
+    ctx.save();
+    ctx.globalAlpha = 0.88;
+    drawGridSprite(
+      ctx,
+      predImg,
+      3,
+      3,
+      2,
+      col,
+      Math.round(spiritX) - 6,
+      groundY - drawH + hoverBob,
+      drawW,
+      drawH,
+    );
+    ctx.restore();
+    return;
   }
 
   drawMasad(

@@ -1,5 +1,7 @@
 import { sfx } from '../../shared/audio';
 import type { DidaAnimState } from '../../shared/dida/sprite';
+import { runnerAssets } from '../../shared/runnerAssets';
+import { ParallaxSceneryPool } from '../../shared/runnerScenery';
 import { updateBhagDidaStats } from '../../shared/storage';
 import type {
   GameCallbacks,
@@ -109,6 +111,7 @@ export class BhagDidaEngine implements GameSessionController {
   private nextEntityId = 1;
   private nextSpawnX = LOGICAL_WIDTH + 60;
   private patternIndex = 0;
+  private scenery = new ParallaxSceneryPool(LOGICAL_WIDTH);
   private obstacles: InteractiveObstacle[] = [];
   private collectibles: CollectibleItem[] = [];
   private particles: PixelParticle[] = [];
@@ -137,6 +140,7 @@ export class BhagDidaEngine implements GameSessionController {
     this.canvas.width = LOGICAL_WIDTH;
     this.syncViewportSize(false);
     this.ctx.imageSmoothingEnabled = false;
+    runnerAssets.ensureLoaded();
 
     this.bindInputListeners();
     this.emitHud(true);
@@ -363,6 +367,7 @@ export class BhagDidaEngine implements GameSessionController {
     this.nextEntityId = 1;
     this.nextSpawnX = LOGICAL_WIDTH + 40;
     this.patternIndex = 0;
+    this.scenery.reset(LOGICAL_WIDTH);
     this.obstacles = [];
     this.collectibles = [];
     this.particles = [];
@@ -383,6 +388,7 @@ export class BhagDidaEngine implements GameSessionController {
       } else if (this.status === 'idle') {
         this.elapsedMs += dt * 1000;
         this.scrollDistancePx += 36 * dt;
+        this.scenery.update(dt, 36, LOGICAL_WIDTH);
       } else if (this.status === 'takedown') {
         this.elapsedMs += dt * 1000;
         this.updateTakedown(dt);
@@ -420,6 +426,7 @@ export class BhagDidaEngine implements GameSessionController {
     const dx = effectiveSpeed * dt;
 
     this.scrollDistancePx += dx;
+    this.scenery.update(dt, effectiveSpeed, LOGICAL_WIDTH);
     this.distanceMeters = Math.floor(this.scrollDistancePx * METERS_PER_PIXEL);
 
     if (this.distanceMeters >= this.nextMilestone) {
@@ -1144,6 +1151,8 @@ export class BhagDidaEngine implements GameSessionController {
           : 1 - this.takedownTimer / TAKEDOWN_DURATION_SEC,
       obstacles: this.obstacles,
       collectibles: this.collectibles,
+      sceneryClouds: this.scenery.clouds,
+      sceneryProps: this.scenery.props,
       particles: this.particles,
       floatingTexts: this.floatingTexts,
       shakeX,

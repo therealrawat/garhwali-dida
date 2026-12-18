@@ -1,6 +1,18 @@
 import { type DidaAnimState, drawDida } from '../../shared/dida/sprite';
 import { DIDA_THEME } from '../../shared/dida/theme';
 import {
+  drawGridSprite,
+  getGridSpriteAspect,
+  runnerAssets,
+} from '../../shared/runnerAssets';
+import {
+  type ActiveCloud,
+  type ActiveSceneryProp,
+  drawParallaxBackdropLayer,
+  drawParallaxCloudsLayer,
+  drawParallaxPropsLayer,
+} from '../../shared/runnerScenery';
+import {
   CHASE_GAP_MAX,
   DIDA_PIXEL_SIZE,
   LOGICAL_WIDTH,
@@ -40,6 +52,8 @@ export interface BhagDidaRenderState {
   takedownProgress: number;
   obstacles: InteractiveObstacle[];
   collectibles: CollectibleItem[];
+  sceneryClouds: ActiveCloud[];
+  sceneryProps: ActiveSceneryProp[];
   particles: PixelParticle[];
   floatingTexts: FloatingText[];
   shakeX: number;
@@ -58,13 +72,39 @@ export function renderBhagDida(
   ctx.save();
   ctx.translate(Math.round(state.shakeX), Math.round(state.shakeY));
 
-  // 1. Sky shifted subtly by active terrain
-  drawSky(ctx, state.terrain, groundY, state.timeMs);
+  // 1. Layer 1 (Back 0.10x): Wide dusk/misty trail backdrop (with procedural fallback)
+  const terrainTint: Record<TerrainType, string | undefined> = {
+    khet: undefined,
+    snow: 'rgba(191, 217, 242, 0.16)',
+    water: 'rgba(124, 198, 254, 0.10)',
+    bush: 'rgba(45, 29, 59, 0.14)',
+  };
 
-  // 2. Parallax Himalayan Snow Peaks & Pine Ridges
-  drawHimalayanPeaks(ctx, state.scrollDistancePx * 0.08, groundY, logicalHeight);
-  drawClouds(ctx, state.scrollDistancePx * 0.14, groundY);
-  drawPineRidge(ctx, state.scrollDistancePx * 0.26, groundY, state.terrain);
+  const drewBackdrop = drawParallaxBackdropLayer(
+    ctx,
+    runnerAssets.bgDuskTrail,
+    runnerAssets.bgDuskLoaded,
+    state.scrollDistancePx,
+    groundY,
+    LOGICAL_WIDTH,
+    '#3B3E67',
+    terrainTint[state.terrain],
+  );
+
+  if (!drewBackdrop) {
+    drawSky(ctx, state.terrain, groundY, state.timeMs);
+    drawHimalayanPeaks(ctx, state.scrollDistancePx * 0.08, groundY, logicalHeight);
+  }
+
+  // 2. Layer 2 (0.15x-0.25x): Sky clouds
+  if (!drawParallaxCloudsLayer(ctx, state.sceneryClouds, groundY)) {
+    drawClouds(ctx, state.scrollDistancePx * 0.14, groundY);
+  }
+
+  // 3. Layer 3 (0.45x-0.70x): Midground modular scenery props
+  if (!drawParallaxPropsLayer(ctx, state.sceneryProps, groundY)) {
+    drawPineRidge(ctx, state.scrollDistancePx * 0.26, groundY, state.terrain);
+  }
 
   // 3. Terrain Ground Layer (Khet / Snow / Gadhera Water / Hisalu Bush)
   drawTerrainGround(
@@ -325,6 +365,69 @@ function drawObstacle(
 ): void {
   const x = Math.round(obs.x);
   const y = Math.round(obs.y);
+  const obsImg = runnerAssets.spritesObstacles;
+
+  if (runnerAssets.obstaclesLoaded && obsImg) {
+    let row = 1;
+    let col = 0;
+    let drawH = 20;
+
+    switch (obs.kind) {
+      case 'twig':
+        row = 1;
+        col = 0;
+        drawH = 18;
+        break;
+      case 'spring-bough':
+        // Alternate mossy vault boulder (0,3) and trail signpost (1,3)
+        row = obs.id % 2 === 0 ? 0 : 1;
+        col = 3;
+        drawH = row === 0 ? 22 : 24;
+        break;
+      case 'rolling-stone':
+        row = 1;
+        col = 1;
+        drawH = 22;
+        break;
+      case 'stepping-stone':
+        row = 1;
+        col = 2;
+        drawH = 16;
+        break;
+      case 'thick-bush':
+        row = 0;
+        col = 2;
+        drawH = 24;
+        break;
+    }
+
+    const aspect = getGridSpriteAspect(obsImg, 2, 4, row, col);
+    const drawW = Math.max(obs.width, Math.round(drawH * aspect));
+    const dx = Math.round(obs.x + obs.width / 2 - drawW / 2);
+    const dy = Math.round(obs.y + obs.height - drawH + 1);
+
+    if (obs.kind === 'rolling-stone') {
+      ctx.save();
+      ctx.translate(dx + Math.round(drawW / 2), dy + Math.round(drawH / 2));
+      ctx.rotate(-(timeMs * 0.008 + obs.rotationPhase));
+      drawGridSprite(
+        ctx,
+        obsImg,
+        2,
+        4,
+        row,
+        col,
+        -Math.round(drawW / 2),
+        -Math.round(drawH / 2),
+        drawW,
+        drawH,
+      );
+      ctx.restore();
+    } else {
+      drawGridSprite(ctx, obsImg, 2, 4, row, col, dx, dy, drawW, drawH);
+    }
+    return;
+  }
 
   switch (obs.kind) {
     case 'twig': {
@@ -410,6 +513,24 @@ function drawCollectible(
   const bob = Math.round(Math.sin(timeMs * 0.006 + item.bobPhase) * 2);
   const x = Math.round(item.x);
   const y = Math.round(item.y + bob);
+
+  const obsImg = runnerAssets.spritesObstacles;
+  if (runnerAssets.obstaclesLoaded && obsImg) {
+    const row = 0;
+    const col = item.kind === 'kafal' ? 0 : 1;
+    const drawH = item.kind === 'kafal' ? 16 : 20;
+    const aspect = getGridSpriteAspect(obsImg, 2, 4, row, col);
+    const drawW = Math.round(drawH * aspect);
+    const dx = Math.round(x + item.size / 2 - drawW / 2);
+    const dy = Math.round(y + item.size / 2 - drawH / 2);
+
+    if (item.kind === 'chai') {
+      ctx.fillStyle = 'rgba(244, 180, 26, 0.24)';
+      ctx.fillRect(dx - 2, dy - 2, drawW + 4, drawH + 4);
+    }
+    drawGridSprite(ctx, obsImg, 2, 4, row, col, dx, dy, drawW, drawH);
+    return;
+  }
 
   if (item.kind === 'kafal') {
     const s = item.size;
