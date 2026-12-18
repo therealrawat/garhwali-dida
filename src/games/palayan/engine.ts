@@ -1,5 +1,6 @@
 import { loadGameAssets } from '../../shared/assetLoader';
 import { sfx } from '../../shared/audio';
+import { ParallaxSceneryPool } from '../../shared/runnerScenery';
 import { getSelectedCharacter } from '../../shared/storage';
 import type { GameCallbacks, GameSessionController } from '../../shared/types';
 import {
@@ -89,6 +90,7 @@ export class PalayanEngine implements GameSessionController {
   private boars: BoarEntity[] = [];
   private pebbles: PebbleEntity[] = [];
   private rainDrops: RainDrop[] = [];
+  private scenery = new ParallaxSceneryPool(LOGICAL_WIDTH);
   private particles: CourtyardParticle[] = [];
   private callouts: FloatingCallout[] = [];
 
@@ -348,6 +350,7 @@ export class PalayanEngine implements GameSessionController {
     this.boars = [];
     this.pebbles = [];
     this.rainDrops = [];
+    this.scenery.reset(LOGICAL_WIDTH);
     this.particles = [];
     this.callouts = [];
   }
@@ -507,15 +510,18 @@ export class PalayanEngine implements GameSessionController {
 
       if (this.phase === 'playing') {
         this.elapsedMs += dt * 1000;
+        this.scenery.update(dt, 28, LOGICAL_WIDTH);
         this.updatePlaying(dt);
       } else if (this.phase === 'idle' || this.phase === 'interlude') {
         this.elapsedMs += dt * 1000;
+        this.scenery.update(dt, 20, LOGICAL_WIDTH);
         if (this.interludeGraceTimer > 0) {
           this.interludeGraceTimer = Math.max(0, this.interludeGraceTimer - dt);
         }
         this.updateParticles(dt);
       } else if (this.phase === 'gameover') {
         this.elapsedMs += dt * 1000;
+        this.scenery.update(dt, 14, LOGICAL_WIDTH);
         this.updateParticles(dt);
         if (this.shakeTimer > 0) this.shakeTimer = Math.max(0, this.shakeTimer - dt);
       }
@@ -883,6 +889,7 @@ export class PalayanEngine implements GameSessionController {
       boars: this.boars,
       pebbles: this.pebbles,
       rainDrops: this.rainDrops,
+      sceneryClouds: this.scenery.clouds,
       particles: this.particles,
       callouts: this.callouts,
       shakeX,

@@ -76,6 +76,7 @@ export const GAME_ASSET_MANIFESTS: Record<AssetGameId, readonly string[]> = {
   palayan: [
     ASSET_KEYS.spritesPalayan,
     ASSET_KEYS.spritesDidaDadi,
+    ASSET_KEYS.spritesScenery,
     ASSET_KEYS.spritesHouses,
     ASSET_KEYS.spritesTemples,
     ASSET_KEYS.bgDayTrail,

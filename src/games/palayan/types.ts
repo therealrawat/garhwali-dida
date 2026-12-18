@@ -1,3 +1,4 @@
+import type { ActiveCloud } from '../../shared/runnerScenery';
 import type { RunnerCharacter } from '../../shared/types';
 import type { PhoneCallCard } from './constants';
 
@@ -76,6 +77,7 @@ export interface PalayanRenderState {
   boars: BoarEntity[];
   pebbles: PebbleEntity[];
   rainDrops: RainDrop[];
+  sceneryClouds: ActiveCloud[];
   particles: CourtyardParticle[];
   callouts: FloatingCallout[];
   shakeX: number;

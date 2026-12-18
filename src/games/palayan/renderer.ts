@@ -2,9 +2,13 @@ import { ASSET_KEYS, getAsset } from '../../shared/assetLoader';
 import {
   drawGridSprite,
   getGridSpriteAspect,
-  getSeamlessBackdrop,
 } from '../../shared/runnerAssets';
-import { drawContactShadow } from '../../shared/runnerScenery';
+import {
+  type ActiveCloud,
+  drawContactShadow,
+  drawParallaxBackdropLayer,
+  drawParallaxCloudsLayer,
+} from '../../shared/runnerScenery';
 import {
   DIDA_HEIGHT,
   EAVES_X,
@@ -47,8 +51,13 @@ export function renderPalayan(
   const didaImg = getAsset(SRC_DIDA_DADI);
   const trailImg = getAsset(SRC_TRAIL_PLATFORMS);
 
-  // 1. Sky & Himalayan Ridge crossfading from Daylight to Dusk across the season
+  // 1. Sky & Himalayan Ridge crossfading from Daylight to Dusk (shared with Bhag Dida / Kafal Runner)
   drawValleyBackdrop(ctx, bgDay, bgDusk, groundY, duskFactor);
+
+  // 1b. Drifting Sky Clouds (shared Bhag Dida sky element for tall mobile viewports)
+  if (!drawParallaxCloudsLayer(ctx, state.sceneryClouds, groundY)) {
+    drawFallbackClouds(ctx, state.sceneryClouds, groundY);
+  }
 
   // 2. Distant Neighboring Ridge (Temple + Cottages whose window lights dim out over 3 seasons)
   drawDistantRidgeVillage(
@@ -167,29 +176,51 @@ function drawValleyBackdrop(
   groundY: number,
   duskFactor: number,
 ): void {
-  ctx.fillStyle = duskFactor > 0.5 ? '#201F38' : '#4E7AA8';
+  // Exact sky-band colors from Bhag Dida (#3B3E67) and Kafal Runner (#69B1E1)
+  ctx.fillStyle = duskFactor > 0.5 ? '#3B3E67' : '#69B1E1';
   ctx.fillRect(0, 0, LOGICAL_WIDTH, groundY + 4);
 
-  const drawLayer = (img: HTMLImageElement | undefined, alpha: number) => {
-    if (!img || alpha <= 0.01) return;
-    const seamless = getSeamlessBackdrop(img);
-    const src: HTMLImageElement | HTMLCanvasElement = seamless ?? img;
-    const sw = src instanceof HTMLImageElement ? src.naturalWidth : src.width;
-    const sh = src instanceof HTMLImageElement ? src.naturalHeight : src.height;
-    if (sw <= 0 || sh <= 0) return;
+  if (bgDay) {
+    drawParallaxBackdropLayer(
+      ctx,
+      bgDay,
+      true,
+      0,
+      groundY,
+      LOGICAL_WIDTH,
+      '#69B1E1',
+    );
+  }
 
-    const drawH = Math.max(220, Math.round(LOGICAL_WIDTH * (9 / 16) * 1.05));
-    const drawY = Math.round(groundY - drawH * 0.8);
-    const drawW = Math.max(LOGICAL_WIDTH, Math.round(drawH * (sw / sh)));
-
+  const duskAlpha = Math.min(1, duskFactor);
+  if (bgDusk && duskAlpha > 0.01) {
     ctx.save();
-    ctx.globalAlpha = alpha;
-    ctx.drawImage(src, 0, 0, sw, sh, 0, drawY, drawW, drawH);
+    ctx.globalAlpha = duskAlpha;
+    drawParallaxBackdropLayer(
+      ctx,
+      bgDusk,
+      true,
+      0,
+      groundY,
+      LOGICAL_WIDTH,
+      '#3B3E67',
+    );
     ctx.restore();
-  };
+  }
+}
 
-  drawLayer(bgDay, Math.max(0, 1 - duskFactor * 0.85));
-  drawLayer(bgDusk, Math.min(1, duskFactor));
+function drawFallbackClouds(
+  ctx: CanvasRenderingContext2D,
+  clouds: readonly ActiveCloud[],
+  groundY: number,
+): void {
+  ctx.fillStyle = 'rgba(255, 246, 229, 0.68)';
+  for (const c of clouds) {
+    const cx = Math.round(c.x);
+    const cy = Math.round(groundY * c.yRatio);
+    ctx.fillRect(cx, cy, 32, 5);
+    ctx.fillRect(cx + 6, cy - 5, 18, 5);
+  }
 }
 
 function drawDistantRidgeVillage(
