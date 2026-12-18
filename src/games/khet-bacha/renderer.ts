@@ -4,6 +4,7 @@ import {
   type DidaAnimState,
   drawDida,
 } from '../../shared/dida/sprite';
+import { khetBachaAssets } from './assets';
 import {
   HUD_HEIGHT,
   LOGICAL_WIDTH,
@@ -15,13 +16,12 @@ import {
 } from './constants';
 import {
   drawCropPatch,
-  drawDanda,
+  drawDidaFromSheet,
   drawInvader,
   drawPebble,
-  drawPuistaWall,
   drawSkyAndPeaks,
   drawSpinningChappal,
-  drawTerraceRow,
+  drawTerraceFallback,
 } from './sprites';
 import type {
   CropPatch,
@@ -71,46 +71,52 @@ export function renderKhetBacha(
   ctx.save();
   ctx.translate(Math.round(state.shakeX), Math.round(state.shakeY));
 
-  // 1. Sky -> Snow-capped Peaks -> Layered Deodar Pines -> Foothills
-  drawSkyAndPeaks(ctx, layout, state.timeMs);
+  // 1. Pre-rendered Himalayan Sky, Snow Peaks, Puista Wall & 4 Terraced Khets (bg.png)
+  ctx.fillStyle = '#67AEDC';
+  ctx.fillRect(0, layout.skyTop, LOGICAL_WIDTH, layout.bottomBarY - layout.skyTop);
 
-  // 2. Stepped Irregular Garhwali Dry-Stone Puista Wall
-  drawPuistaWall(ctx, layout);
+  const bgCanvas = khetBachaAssets.getBackgroundCanvas(
+    LOGICAL_WIDTH,
+    layout.bgDrawHeight,
+    layout.bgSrcY,
+    layout.bgSrcH,
+  );
+  if (bgCanvas) {
+    ctx.drawImage(bgCanvas, 0, layout.bgDrawTop);
+  } else {
+    drawSkyAndPeaks(ctx, layout);
+  }
 
-  // 3. Chunky Dida on the stone wall with subtle idle breathing & wooden danda
-  const didaW = DIDA_GRID_WIDTH * layout.didaPixelSize;
-  const didaH = DIDA_GRID_HEIGHT * layout.didaPixelSize;
-  const idleBob =
-    state.didaState === 'idle' ? Math.round(Math.sin(state.timeMs * 0.004) * 1) : 0;
-  const didaDrawX = Math.round(state.didaX - didaW / 2);
-  const didaDrawY = Math.round(layout.wallTopY - didaH + idleBob);
-
-  ctx.fillStyle = 'rgba(22, 15, 29, 0.35)';
-  ctx.fillRect(didaDrawX + 6, layout.wallTopY - 2, didaW - 12, 3);
-
-  drawDida(ctx, {
-    x: didaDrawX,
-    y: didaDrawY,
-    pixelSize: layout.didaPixelSize,
-    state: state.didaState,
-    timeMs: state.timeMs,
-    flipX: state.didaFlipX,
-    flashWhite: state.didaFlash,
-  });
-
-  drawDanda(
+  // 2. Dida stationed on the stone wall path
+  const drewSheetDida = drawDidaFromSheet(
     ctx,
     state.didaX,
-    didaDrawY,
-    layout.didaPixelSize,
+    layout.wallTopY,
     state.didaFlipX,
-    state.dandaSwingTimer,
+    state.didaState === 'run',
+    state.dandaSwingTimer > 0,
+    state.didaFlash,
+    state.timeMs,
   );
 
-  // 4. 4 Horizontal Terraced Khet Rows (back-to-front row depth)
+  if (!drewSheetDida) {
+    const didaW = DIDA_GRID_WIDTH * layout.didaPixelSize;
+    const didaH = DIDA_GRID_HEIGHT * layout.didaPixelSize;
+    drawDida(ctx, {
+      x: Math.round(state.didaX - didaW / 2),
+      y: Math.round(layout.wallTopY - didaH),
+      pixelSize: layout.didaPixelSize,
+      state: state.didaState,
+      timeMs: state.timeMs,
+      flipX: state.didaFlipX,
+      flashWhite: state.didaFlash,
+    });
+  }
+
+  // 3. 4 Horizontal Terraced Khet Rows (back-to-front row depth)
   for (let r = 0; r < TERRACE_COUNT; r++) {
     const rowLayout = layout.rows[r];
-    drawTerraceRow(ctx, rowLayout, state.chappalHighlightRow === r);
+    drawTerraceFallback(ctx, rowLayout, state.chappalHighlightRow === r);
 
     for (const crop of state.crops) {
       if (crop.row === r) {
@@ -120,10 +126,10 @@ export function renderKhetBacha(
 
     if (state.showAimCursor && state.aimRow === r) {
       const cx = Math.round(state.didaX);
-      const cy = rowLayout.groundY - 8;
+      const cy = rowLayout.groundY - 12;
       ctx.strokeStyle = '#EFE9DE';
       ctx.lineWidth = 1;
-      ctx.strokeRect(cx - 10, cy - 10, 20, 20);
+      ctx.strokeRect(cx - 12, cy - 12, 24, 24);
     }
 
     for (const inv of state.invaders) {
@@ -135,7 +141,7 @@ export function renderKhetBacha(
     }
   }
 
-  // 5. Projectiles (Pebbles & Flying Plastic Chappal)
+  // 4. Projectiles (Pebbles & Flying Plastic Chappal)
   for (const proj of state.projectiles) {
     if (proj.kind === 'pebble') {
       drawPebble(ctx, proj.x, proj.y);
@@ -144,12 +150,12 @@ export function renderKhetBacha(
     }
   }
 
-  // 6. Shout Bubbles above Dida
+  // 5. Shout Bubbles above Dida
   for (const shout of state.shouts) {
     drawShoutBubble(ctx, shout);
   }
 
-  // 7. Particles & Floating Score / Kafal Popups
+  // 6. Particles & Floating Score / Kafal Popups
   for (const p of state.particles) {
     const px = Math.round(p.x);
     const py = Math.round(p.y);
@@ -170,13 +176,13 @@ export function renderKhetBacha(
     ctx.fillText(ft.text, Math.round(ft.x), Math.round(ft.y));
   }
 
-  // 8. Bottom Action Bar with Quiet Chrome & Single Marigold Action
+  // 7. Bottom Action Bar with Quiet Chrome & Single Marigold Action
   drawBottomActionBar(ctx, layout, state);
 
-  // 9. Top Recessed Timber-Slate Header HUD
+  // 8. Top Recessed Timber-Slate Header HUD
   drawTopHud(ctx, state);
 
-  // 10. Wave Banner or Idle Prompt
+  // 9. Wave Banner or Idle Prompt
   if (state.isIdlePrompt) {
     drawIdleBanner(ctx, layout);
   } else if (state.waveBannerTimer > 0 && state.waveBannerText) {
@@ -206,7 +212,6 @@ function drawTopHud(
   ctx: CanvasRenderingContext2D,
   state: KhetBachaRenderState,
 ): void {
-  // Quiet dark-slate header surface with subtle bevel & hairline
   ctx.fillStyle = '#1B1E23';
   ctx.fillRect(0, 0, LOGICAL_WIDTH, HUD_HEIGHT);
 
@@ -215,11 +220,10 @@ function drawTopHud(
   ctx.fillStyle = '#101214';
   ctx.fillRect(0, HUD_HEIGHT - 1, LOGICAL_WIDTH, 1);
 
-  // Subtle horizontal divider on 4px grid (y = 20)
   ctx.fillStyle = 'rgba(239, 233, 222, 0.08)';
   ctx.fillRect(8, 20, LOGICAL_WIDTH - 16, 1);
 
-  // Row 1: Khet Bacha | Score | Wave (sentence case, plain tabular score)
+  // Row 1: Khet Bacha | Score | Wave
   ctx.font = '7px "Press Start 2P", monospace';
   drawTextShadow(ctx, 'Khet Bacha', 8, 14, '#EFE9DE', 'left');
   drawTextShadow(
@@ -258,7 +262,6 @@ function drawTopHud(
     'right',
   );
 
-  // Recessed meter frame
   ctx.fillStyle = '#121316';
   ctx.fillRect(barX, barY, barW, barH);
   ctx.fillStyle = 'rgba(239, 233, 222, 0.12)';
@@ -312,7 +315,6 @@ function drawBottomActionBar(
 ): void {
   const { bottomBarY, bottomBarHeight, chappalButton } = layout;
 
-  // Quiet warm-charcoal bottom bar
   ctx.fillStyle = '#161513';
   ctx.fillRect(0, bottomBarY, LOGICAL_WIDTH, bottomBarHeight);
   ctx.fillStyle = 'rgba(239, 233, 222, 0.10)';
@@ -321,14 +323,12 @@ function drawBottomActionBar(
   const ready = state.rage >= RAGE_MAX;
   const btn = chappalButton;
 
-  // Crisp button frame (no colored outer glow, no pulsing loop)
   ctx.fillStyle = '#101214';
   ctx.fillRect(btn.x, btn.y, btn.w, btn.h);
 
   if (ready) {
     ctx.fillStyle = '#D97706';
     ctx.fillRect(btn.x + 1, btn.y + 1, btn.w - 2, btn.h - 2);
-    // Subtle 1px top highlight inside the accent button
     ctx.fillStyle = 'rgba(255, 255, 255, 0.24)';
     ctx.fillRect(btn.x + 1, btn.y + 1, btn.w - 2, 2);
     ctx.fillStyle = '#92400E';
@@ -346,30 +346,34 @@ function drawBottomActionBar(
     }
   }
 
-  // Mini Chappal pixel icon inside button
-  const iconX = btn.x + 16;
-  const iconY = btn.y + Math.round((btn.h - 8) / 2);
-  ctx.fillStyle = '#101214';
-  ctx.fillRect(iconX - 1, iconY, 14, 8);
-  ctx.fillStyle = '#EFE9DE';
-  ctx.fillRect(iconX, iconY + 1, 12, 6);
-  ctx.fillStyle = ready ? '#1D4ED8' : '#52525B';
-  ctx.fillRect(iconX + 3, iconY + 1, 6, 6);
-  ctx.fillStyle = '#EFE9DE';
-  ctx.fillRect(iconX + 4, iconY + 3, 2, 2);
+  // Chappal sprite icon inside button
+  const chappalIcon = khetBachaAssets.getSprite('chappal', 18);
+  if (chappalIcon) {
+    ctx.drawImage(
+      chappalIcon.normal,
+      btn.x + 14,
+      btn.y + Math.round((btn.h - chappalIcon.h) / 2),
+    );
+  } else {
+    const iconX = btn.x + 16;
+    const iconY = btn.y + Math.round((btn.h - 8) / 2);
+    ctx.fillStyle = '#EFE9DE';
+    ctx.fillRect(iconX, iconY + 1, 12, 6);
+    ctx.fillStyle = ready ? '#1D4ED8' : '#52525B';
+    ctx.fillRect(iconX + 3, iconY + 1, 6, 6);
+  }
 
-  // Label in sentence case with strong contrast
   ctx.font = '8px "Press Start 2P", monospace';
   if (ready) {
     ctx.textAlign = 'center';
     ctx.fillStyle = '#160F1D';
-    ctx.fillText('Throw chappal', btn.x + Math.round(btn.w / 2) + 8, btn.y + 20);
+    ctx.fillText('Throw chappal', btn.x + Math.round(btn.w / 2) + 10, btn.y + 20);
     ctx.textAlign = 'left';
   } else {
     drawTextShadow(
       ctx,
       `Chappal ${Math.floor(state.rage)}%`,
-      btn.x + Math.round(btn.w / 2) + 8,
+      btn.x + Math.round(btn.w / 2) + 10,
       btn.y + 20,
       '#ABA396',
       'center',
@@ -408,7 +412,7 @@ function drawWaveBanner(
   text: string,
 ): void {
   const cy = Math.round((layout.terracesTopY + layout.terracesBottomY) * 0.44);
-  const w = 232;
+  const w = 248;
   const h = 28;
   const x = Math.round((LOGICAL_WIDTH - w) / 2);
   const y = cy - Math.round(h / 2);
@@ -443,7 +447,7 @@ function drawIdleBanner(
   ctx.font = '6px "Press Start 2P", monospace';
   drawTextShadow(
     ctx,
-    'Tap any invader to defend the crops',
+    'Tap an invader to defend the crops',
     LOGICAL_WIDTH / 2,
     bannerY + 46,
     '#ABA396',

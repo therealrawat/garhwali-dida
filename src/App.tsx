@@ -334,7 +334,7 @@ export const App: React.FC = () => {
           <div
             className={`aipan-stage relative rounded-lg bg-[#12110F] flex items-center justify-center overflow-hidden ${
               activeGame?.id === 'khet-bacha'
-                ? 'flex-1 min-h-0 w-full max-w-[440px] sm:flex-none sm:h-[calc(100%-2.5rem)] sm:w-auto sm:aspect-[2/3]'
+                ? 'flex-1 min-h-0 w-full max-w-[420px] sm:flex-none sm:h-[calc(100%-2.5rem)] sm:w-auto sm:aspect-[360/676]'
                 : 'flex-1 min-h-0 w-full sm:flex-none sm:max-w-4xl sm:aspect-[16/10] sm:max-h-[calc(100%-2.5rem)]'
             }`}
           >
@@ -347,7 +347,7 @@ export const App: React.FC = () => {
           {/* Compact below-stage controls & telemetry */}
           <div
             className={`shrink-0 w-full flex items-center justify-between gap-2 text-xs text-[#857E73] px-1 ${
-              activeGame?.id === 'khet-bacha' ? 'max-w-[440px] sm:max-w-md' : 'sm:max-w-4xl'
+              activeGame?.id === 'khet-bacha' ? 'max-w-[420px] sm:max-w-md' : 'sm:max-w-4xl'
             }`}
           >
             <span className="truncate">{activeGame?.controlsHint}</span>

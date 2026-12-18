@@ -1,29 +1,39 @@
-export const LOGICAL_WIDTH = 320;
-export const LOGICAL_HEIGHT = 480;
+export const LOGICAL_WIDTH = 360;
+export const LOGICAL_HEIGHT = 676;
 
 export const HUD_HEIGHT = 40;
+export const BOTTOM_BAR_HEIGHT = 48;
 export const TERRACE_COUNT = 4;
-export const PATCHES_PER_ROW = 10;
+export const PATCHES_PER_ROW = 8;
 export const MAX_CROP_HEARTS = 5;
 
-// 10 tightly packed crop positions across 320px width (leaving 0..18 and 302..320 entry edges)
-export const CROP_PATCH_XS = [
-  28, 57, 86, 115, 144, 176, 205, 234, 263, 292,
-] as const;
+// 8 crop positions centered cleanly within bg.png's painted brown soil beds
+export const CROP_PATCH_XS = [44, 83, 122, 161, 199, 238, 277, 316] as const;
+
+// Background natural dimensions & exact vertical landmarks in bg.png (1512x2688)
+export const BG_NATURAL_WIDTH = 1512;
+export const BG_NATURAL_HEIGHT = 2688;
+const BG_BOTTOM_CROP_Y = 2636;
+const BG_PATH_FEET_Y = 846;
+const BG_WALL_BOTTOM_Y = 1115;
+const BG_ROW_TOP_YS = [1150, 1550, 1958, 2380] as const;
+const BG_ROW_SOIL_BOT_YS = [1425, 1816, 2226, 2636] as const;
+const BG_ROW_GROUND_YS = [1396, 1790, 2200, 2602] as const;
+const BG_ROW_LIP_BOT_YS = [1550, 1958, 2380, 2636] as const;
 
 // Dida wall patrol & aiming
-export const DIDA_WALL_MARGIN = 24;
-export const DIDA_MOVE_SPEED = 230;
-export const PEBBLE_SPEED = 510;
+export const DIDA_WALL_MARGIN = 26;
+export const DIDA_MOVE_SPEED = 240;
+export const PEBBLE_SPEED = 540;
 export const THROW_COOLDOWN_SEC = 0.15;
-export const TAP_TARGET_RADIUS = 38;
+export const TAP_TARGET_RADIUS = 40;
 
 // Chappal Rage & Super Move
 export const RAGE_MAX = 100;
 export const RAGE_ON_HIT = 7;
 export const RAGE_ON_SHOO = 14;
 export const RAGE_ON_BOAR_SHOO = 18;
-export const CHAPPAL_SPEED = 520;
+export const CHAPPAL_SPEED = 560;
 export const CHAPPAL_HITSTOP_SEC = 0.055;
 
 // Scoring & Kafal rewards
@@ -56,6 +66,10 @@ export interface SceneLayout {
   hudHeight: number;
   skyTop: number;
   skyHeight: number;
+  bgDrawTop: number;
+  bgDrawHeight: number;
+  bgSrcY: number;
+  bgSrcH: number;
   wallTopY: number;
   wallHeight: number;
   terracesTopY: number;
@@ -69,32 +83,54 @@ export interface SceneLayout {
 }
 
 export function getSceneLayout(logicalHeight: number): SceneLayout {
-  const safeH = Math.max(400, Math.round(logicalHeight));
-  const bottomBarHeight = 48;
-  const available = safeH - HUD_HEIGHT - bottomBarHeight;
-  const skyHeight = Math.max(72, Math.min(132, Math.round(available * 0.22)));
-  const wallTopY = HUD_HEIGHT + skyHeight;
-  const wallHeight = 28;
-  const terracesTopY = wallTopY + wallHeight;
-  const terracesBottomY = safeH - bottomBarHeight;
-  const terracesTotalH = Math.max(220, terracesBottomY - terracesTopY);
-  const wallRimHeight = 16;
+  const safeH = Math.max(560, Math.round(logicalHeight));
+  const bottomBarY = safeH - BOTTOM_BAR_HEIGHT;
+  const playHeight = bottomBarY - HUD_HEIGHT;
+
+  // Preserve exact 1:1 aspect ratio of bg.png by revealing extra top sky on taller viewports
+  const scale = LOGICAL_WIDTH / BG_NATURAL_WIDTH;
+  const neededSrcH = playHeight / scale;
+  const maxSrcH = BG_BOTTOM_CROP_Y;
+
+  let bgSrcY: number;
+  let bgSrcH: number;
+  let bgDrawTop: number;
+  let bgDrawHeight: number;
+
+  if (neededSrcH <= maxSrcH) {
+    bgSrcH = neededSrcH;
+    bgSrcY = Math.max(0, BG_BOTTOM_CROP_Y - bgSrcH);
+    bgDrawTop = HUD_HEIGHT;
+    bgDrawHeight = playHeight;
+  } else {
+    bgSrcY = 0;
+    bgSrcH = maxSrcH;
+    bgDrawHeight = Math.round(maxSrcH * scale);
+    bgDrawTop = bottomBarY - bgDrawHeight;
+  }
+
+  const mapBgY = (bgY: number): number =>
+    Math.round(bgDrawTop + (bgY - bgSrcY) * scale);
+
+  const wallTopY = mapBgY(BG_PATH_FEET_Y);
+  const terracesTopY = mapBgY(BG_WALL_BOTTOM_Y);
+  const wallHeight = Math.max(24, terracesTopY - wallTopY);
+  const skyHeight = Math.max(60, wallTopY - HUD_HEIGHT);
 
   const rows: TerraceRowLayout[] = [];
   for (let i = 0; i < TERRACE_COUNT; i++) {
-    const top = Math.round(terracesTopY + (terracesTotalH * i) / TERRACE_COUNT);
-    const bottom = Math.round(terracesTopY + (terracesTotalH * (i + 1)) / TERRACE_COUNT);
-    const height = bottom - top;
-    const soilBottom = bottom - wallRimHeight;
-    const groundY = Math.round(top + (soilBottom - top) * 0.78);
+    const top = mapBgY(BG_ROW_TOP_YS[i]);
+    const soilBottom = mapBgY(BG_ROW_SOIL_BOT_YS[i]);
+    const groundY = mapBgY(BG_ROW_GROUND_YS[i]);
+    const bottom = mapBgY(BG_ROW_LIP_BOT_YS[i]);
     rows.push({
       index: i,
       top,
       bottom,
-      height,
+      height: Math.max(32, bottom - top),
       soilBottom,
       groundY,
-      wallRimHeight,
+      wallRimHeight: Math.max(8, bottom - soilBottom),
     });
   }
 
@@ -102,7 +138,7 @@ export function getSceneLayout(logicalHeight: number): SceneLayout {
   const btnH = 32;
   const chappalButton: ButtonRect = {
     x: Math.round((LOGICAL_WIDTH - btnW) / 2),
-    y: safeH - bottomBarHeight + Math.round((bottomBarHeight - btnH) / 2),
+    y: bottomBarY + 8,
     w: btnW,
     h: btnH,
   };
@@ -112,12 +148,16 @@ export function getSceneLayout(logicalHeight: number): SceneLayout {
     hudHeight: HUD_HEIGHT,
     skyTop: HUD_HEIGHT,
     skyHeight,
+    bgDrawTop,
+    bgDrawHeight,
+    bgSrcY,
+    bgSrcH,
     wallTopY,
     wallHeight,
     terracesTopY,
-    terracesBottomY,
-    bottomBarY: safeH - bottomBarHeight,
-    bottomBarHeight,
+    terracesBottomY: bottomBarY,
+    bottomBarY,
+    bottomBarHeight: BOTTOM_BAR_HEIGHT,
     didaPixelSize: 2,
     spriteScale: 2,
     rows,

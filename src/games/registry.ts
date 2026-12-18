@@ -43,8 +43,8 @@ export const GAME_REGISTRY: GameCatalogEntry[] = [
     accentColor: '#4A7C59',
     controlsHint:
       'Tap animals to throw · Tap Chappal at 100% rage · Keys: WASD/Arrows + Space + C',
-    logicalWidth: 320,
-    logicalHeight: 480,
+    logicalWidth: 360,
+    logicalHeight: 676,
     load: () => import('./khet-bacha').then((m) => m.khetBachaModule),
   },
   {

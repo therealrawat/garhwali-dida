@@ -32,8 +32,9 @@ import {
   getSceneLayout,
   type SceneLayout,
 } from './constants';
+import { khetBachaAssets } from './assets';
 import { renderKhetBacha } from './renderer';
-import { getInvaderY } from './sprites';
+import { getInvaderHeight, getInvaderY } from './sprites';
 import type {
   CropKind,
   CropPatch,
@@ -133,6 +134,7 @@ export class KhetBachaEngine implements GameSessionController {
     this.canvas.width = LOGICAL_WIDTH;
     this.syncViewportSize();
     this.ctx.imageSmoothingEnabled = false;
+    khetBachaAssets.ensureLoaded();
 
     this.resetWorld();
     this.bindInputListeners();
@@ -145,7 +147,7 @@ export class KhetBachaEngine implements GameSessionController {
     const rect = target.getBoundingClientRect();
     if (rect.width > 0 && rect.height > 0) {
       const aspect = rect.height / rect.width;
-      return Math.max(440, Math.min(620, Math.round(LOGICAL_WIDTH * aspect)));
+      return Math.max(580, Math.min(760, Math.round(LOGICAL_WIDTH * aspect)));
     }
     return LOGICAL_HEIGHT;
   }
@@ -524,7 +526,7 @@ export class KhetBachaEngine implements GameSessionController {
 
     for (const inv of this.invaders) {
       if (inv.behavior === 'flee') continue;
-      const iy = getInvaderY(inv, layout) + (inv.kind === 'cow' ? 7 : 6) * layout.spriteScale;
+      const iy = getInvaderY(inv, layout) + getInvaderHeight(inv.kind) * 0.5;
       const dx = inv.x - x;
       const dy = iy - y;
       const dist = Math.hypot(dx, dy);
@@ -553,8 +555,7 @@ export class KhetBachaEngine implements GameSessionController {
     sfx.didaShout(shoutKind);
     sfx.pebbleToss();
 
-    const didaH = 20 * layout.didaPixelSize;
-    const didaTopY = layout.wallTopY - didaH;
+    const didaTopY = layout.wallTopY - 64;
     this.shouts.push({
       id: this.nextEntityId++,
       x: clamp(this.didaX + (this.didaFlipX ? -18 : 16), 24, LOGICAL_WIDTH - 24),
@@ -568,9 +569,9 @@ export class KhetBachaEngine implements GameSessionController {
 
   private throwPebbleAtInvader(inv: Invader, layout: SceneLayout): void {
     this.performDidaThrowPose(inv.x, layout);
-    const startX = this.didaX + (this.didaFlipX ? -8 : 8);
-    const startY = layout.wallTopY - 8 * layout.didaPixelSize;
-    const targetY = getInvaderY(inv, layout) + 6 * layout.spriteScale;
+    const startX = this.didaX + (this.didaFlipX ? -10 : 10);
+    const startY = layout.wallTopY - 36;
+    const targetY = getInvaderY(inv, layout) + getInvaderHeight(inv.kind) * 0.5;
     const dist = Math.hypot(inv.x - startX, targetY - startY);
     const duration = clamp(dist / PEBBLE_SPEED, 0.08, 0.42);
 
@@ -595,8 +596,8 @@ export class KhetBachaEngine implements GameSessionController {
 
   private throwPebbleAtPoint(targetX: number, targetY: number, layout: SceneLayout): void {
     this.performDidaThrowPose(targetX, layout);
-    const startX = this.didaX + (this.didaFlipX ? -8 : 8);
-    const startY = layout.wallTopY - 8 * layout.didaPixelSize;
+    const startX = this.didaX + (this.didaFlipX ? -10 : 10);
+    const startY = layout.wallTopY - 36;
     const dist = Math.hypot(targetX - startX, targetY - startY);
     const duration = clamp(dist / PEBBLE_SPEED, 0.08, 0.42);
 
@@ -656,7 +657,7 @@ export class KhetBachaEngine implements GameSessionController {
 
     const layout = getSceneLayout(this.logicalHeight);
     const rowLayout = layout.rows[targetRow] ?? layout.rows[0];
-    const rowCenterY = rowLayout.groundY - 7 * layout.spriteScale;
+    const rowCenterY = rowLayout.groundY - 16;
 
     this.rage = 0;
     this.chappalHighlightRow = targetRow;
@@ -668,7 +669,7 @@ export class KhetBachaEngine implements GameSessionController {
     sfx.didaShout('chappal');
     sfx.chappalThrow();
 
-    const didaTopY = layout.wallTopY - 20 * layout.didaPixelSize;
+    const didaTopY = layout.wallTopY - 64;
     this.shouts.push({
       id: this.nextEntityId++,
       x: clamp(this.didaX, 46, LOGICAL_WIDTH - 46),
@@ -1076,7 +1077,7 @@ export class KhetBachaEngine implements GameSessionController {
             : undefined;
         if (target) {
           p.targetX = target.x;
-          p.targetY = getInvaderY(target, layout) + 6 * layout.spriteScale;
+          p.targetY = getInvaderY(target, layout) + getInvaderHeight(target.kind) * 0.5;
         }
 
         p.progress += dt / Math.max(0.01, p.duration);
@@ -1149,7 +1150,7 @@ export class KhetBachaEngine implements GameSessionController {
   ): void {
     inv.hp -= damage;
     inv.hitFlashTimer = 0.18;
-    const invY = getInvaderY(inv, layout) + 5 * layout.spriteScale;
+    const invY = getInvaderY(inv, layout) + getInvaderHeight(inv.kind) * 0.45;
 
     if (fromChappal) {
       sfx.chappalSlap();
