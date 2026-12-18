@@ -23,20 +23,20 @@ interface PropDef {
 }
 
 const SCENERY_PROPS: readonly PropDef[] = [
-  // Primary Village Buildings & Houses (sprites-houses.png, 3x2 grid)
-  { sheet: 'houses', row: 0, col: 0, category: 'landmark', height: 64, overlap: 1, speedMin: 0.43, speedMax: 0.47, weight: 4.0 },
-  { sheet: 'houses', row: 0, col: 1, category: 'landmark', height: 54, overlap: 1, speedMin: 0.43, speedMax: 0.47, weight: 4.0 },
-  { sheet: 'houses', row: 1, col: 0, category: 'landmark', height: 52, overlap: 1, speedMin: 0.43, speedMax: 0.47, weight: 3.5 },
-  { sheet: 'houses', row: 1, col: 1, category: 'landmark', height: 56, overlap: 1, speedMin: 0.43, speedMax: 0.47, weight: 2.8 },
-  { sheet: 'houses', row: 2, col: 0, category: 'landmark', height: 52, overlap: 1, speedMin: 0.43, speedMax: 0.47, weight: 3.2 },
-  { sheet: 'houses', row: 2, col: 1, category: 'landmark', height: 54, overlap: 1, speedMin: 0.43, speedMax: 0.47, weight: 3.2 },
-  // Rare Landmarks (Himalayan temples from sprites-temples.png, 3x2 grid)
-  { sheet: 'temples', row: 0, col: 0, category: 'landmark', height: 70, overlap: 1, speedMin: 0.43, speedMax: 0.47, weight: 0.5 },
-  { sheet: 'temples', row: 0, col: 1, category: 'landmark', height: 64, overlap: 1, speedMin: 0.43, speedMax: 0.47, weight: 0.5 },
-  { sheet: 'temples', row: 1, col: 0, category: 'landmark', height: 64, overlap: 1, speedMin: 0.43, speedMax: 0.47, weight: 0.5 },
-  { sheet: 'temples', row: 1, col: 1, category: 'landmark', height: 68, overlap: 1, speedMin: 0.43, speedMax: 0.47, weight: 0.5 },
-  { sheet: 'temples', row: 2, col: 0, category: 'landmark', height: 50, overlap: 1, speedMin: 0.43, speedMax: 0.47, weight: 0.5 },
-  { sheet: 'temples', row: 2, col: 1, category: 'landmark', height: 68, overlap: 1, speedMin: 0.43, speedMax: 0.47, weight: 0.5 },
+  // Primary Village Buildings & Houses (sprites-houses.png, 3x2 grid) — tucked ~12% behind ground edge
+  { sheet: 'houses', row: 0, col: 0, category: 'landmark', height: 68, overlap: 8, speedMin: 0.43, speedMax: 0.47, weight: 4.0 },
+  { sheet: 'houses', row: 0, col: 1, category: 'landmark', height: 58, overlap: 7, speedMin: 0.43, speedMax: 0.47, weight: 4.0 },
+  { sheet: 'houses', row: 1, col: 0, category: 'landmark', height: 56, overlap: 7, speedMin: 0.43, speedMax: 0.47, weight: 3.5 },
+  { sheet: 'houses', row: 1, col: 1, category: 'landmark', height: 60, overlap: 7, speedMin: 0.43, speedMax: 0.47, weight: 2.8 },
+  { sheet: 'houses', row: 2, col: 0, category: 'landmark', height: 56, overlap: 7, speedMin: 0.43, speedMax: 0.47, weight: 3.2 },
+  { sheet: 'houses', row: 2, col: 1, category: 'landmark', height: 58, overlap: 7, speedMin: 0.43, speedMax: 0.47, weight: 3.2 },
+  // Rare Landmarks (Himalayan temples from sprites-temples.png, 3x2 grid) — tucked ~12% behind ground edge
+  { sheet: 'temples', row: 0, col: 0, category: 'landmark', height: 74, overlap: 9, speedMin: 0.43, speedMax: 0.47, weight: 0.5 },
+  { sheet: 'temples', row: 0, col: 1, category: 'landmark', height: 68, overlap: 8, speedMin: 0.43, speedMax: 0.47, weight: 0.5 },
+  { sheet: 'temples', row: 1, col: 0, category: 'landmark', height: 68, overlap: 8, speedMin: 0.43, speedMax: 0.47, weight: 0.5 },
+  { sheet: 'temples', row: 1, col: 1, category: 'landmark', height: 72, overlap: 9, speedMin: 0.43, speedMax: 0.47, weight: 0.5 },
+  { sheet: 'temples', row: 2, col: 0, category: 'landmark', height: 54, overlap: 7, speedMin: 0.43, speedMax: 0.47, weight: 0.5 },
+  { sheet: 'temples', row: 2, col: 1, category: 'landmark', height: 72, overlap: 9, speedMin: 0.43, speedMax: 0.47, weight: 0.5 },
   // Foliage & structures (sprites-scenery.png Row 1)
   { sheet: 'scenery', row: 1, col: 0, category: 'foliage', height: 64, overlap: 3, speedMin: 0.50, speedMax: 0.64, weight: 1 },
   { sheet: 'scenery', row: 1, col: 1, category: 'foliage', height: 54, overlap: 3, speedMin: 0.50, speedMax: 0.64, weight: 1 },
@@ -268,13 +268,20 @@ export function drawParallaxPropsLayer(
 
   ctx.save();
   ctx.imageSmoothingEnabled = false;
-  ctx.globalAlpha = 0.82;
   for (const p of props) {
     const cfg = sheetConfig[p.sheet];
     if (!cfg.img) continue;
     const aspect = getGridSpriteAspect(cfg.img, cfg.rows, cfg.cols, p.row, p.col);
     const dw = Math.max(cfg.minW, Math.round(p.height * aspect));
     const dy = Math.round(groundY - p.height + p.overlap);
+
+    if (p.sheet === 'houses' || p.sheet === 'temples') {
+      // Subtle foundation shadow anchored along the ground edge beneath each building
+      ctx.globalAlpha = 1;
+      drawContactShadow(ctx, p.x + dw / 2, groundY - 1, dw * 0.45, 4, 0.20);
+    }
+
+    ctx.globalAlpha = 0.82;
     drawGridSprite(
       ctx,
       cfg.img,

@@ -417,9 +417,9 @@ function drawGroundTrail(
 ): void {
   const groundImg = runnerAssets.spritesTrailPlatforms;
   if (runnerAssets.trailPlatformsLoaded && groundImg) {
-    // Deep earthen fill for tall portrait space below ground tiles
+    // Solid earthen backing from groundY downward so tucked building bases stay concealed behind the trail lip
     ctx.fillStyle = '#4A311E';
-    ctx.fillRect(0, groundY + 18, LOGICAL_WIDTH, Math.max(0, logicalHeight - (groundY + 18)));
+    ctx.fillRect(0, groundY + 1, LOGICAL_WIDTH, Math.max(0, logicalHeight - (groundY + 1)));
     ctx.fillStyle = '#382415';
     ctx.fillRect(0, groundY + 38, LOGICAL_WIDTH, Math.max(0, logicalHeight - (groundY + 38)));
 
@@ -597,25 +597,33 @@ function drawObstacle(
     }
 
     case 'crow': {
-      // Swooping Himalayan crow (Kaga)
+      // Swooping Himalayan crow (Kaga) with articulated wings & slate plumage highlight
       const wingUp = Math.floor((timeMs + obs.bobPhase * 100) / 140) % 2 === 0;
       const cy = y + (wingUp ? -1 : 1);
-      ctx.fillStyle = '#160F1D';
-      ctx.fillRect(x + 4, cy + 4, 14, 7);
-      ctx.fillRect(x + 1, cy + 5, 5, 4);
-      // Beak
-      ctx.fillStyle = '#F4B41A';
-      ctx.fillRect(x - 2, cy + 6, 3, 2);
-      // Eye
-      ctx.fillStyle = '#FFF6E5';
-      ctx.fillRect(x + 3, cy + 6, 2, 2);
-      // Wing
-      ctx.fillStyle = '#2F364B';
+      // Fanned tail feathers
+      ctx.fillStyle = '#24293D';
+      ctx.fillRect(x + 15, cy + 4, 6, 3);
+      ctx.fillRect(x + 17, cy + 3, 4, 2);
+      // Sleek body + head
+      ctx.fillStyle = '#24293D';
+      ctx.fillRect(x + 5, cy + 4, 11, 6);
+      ctx.fillRect(x + 2, cy + 3, 5, 5);
+      // Slate wing & crisp top edge highlight so silhouette never looks like a flat black box
+      ctx.fillStyle = '#3D4866';
       if (wingUp) {
-        ctx.fillRect(x + 7, cy - 1, 8, 5);
+        ctx.fillRect(x + 6, cy - 2, 9, 6);
+        ctx.fillStyle = '#6D7B9C';
+        ctx.fillRect(x + 7, cy - 2, 7, 2);
       } else {
-        ctx.fillRect(x + 7, cy + 9, 8, 4);
+        ctx.fillRect(x + 6, cy + 8, 9, 5);
+        ctx.fillStyle = '#6D7B9C';
+        ctx.fillRect(x + 7, cy + 11, 7, 2);
       }
+      // Beak & glint eye
+      ctx.fillStyle = '#F4B41A';
+      ctx.fillRect(x - 2, cy + 5, 4, 2);
+      ctx.fillStyle = '#FFF6E5';
+      ctx.fillRect(x + 3, cy + 4, 2, 2);
       break;
     }
   }

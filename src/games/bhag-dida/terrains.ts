@@ -92,7 +92,7 @@ export function drawTerrainGround(
       bush: '#352217',
     };
     ctx.fillStyle = deepColors[terrain];
-    ctx.fillRect(0, groundY + 24, LOGICAL_WIDTH, Math.max(0, groundH - 24));
+    ctx.fillRect(0, groundY + 1, LOGICAL_WIDTH, Math.max(0, groundH - 1));
 
     const drawTileW = 54;
     const drawTileH = 48;
