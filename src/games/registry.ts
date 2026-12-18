@@ -23,7 +23,7 @@ export const GAME_REGISTRY: GameCatalogEntry[] = [
       'Sprint across khet terraces, snowy ridges, gadhera streams, and thorny hisalu thickets while outrunning Himalayan predators.',
     badge: 'Playable',
     status: 'playable',
-    unlockKafals: 500,
+    // unlockKafals: 500,
     accentColor: '#9E2A2B',
     controlsHint: 'Tap or Space to jump, swipe down or S to drop',
     logicalWidth: 384,
@@ -77,21 +77,21 @@ export const GAME_REGISTRY: GameCatalogEntry[] = [
     logicalHeight: 240,
     load: () => import('./ghughuti-ascent').then((m) => m.ghughutiAscentModule),
   },
-  {
-    id: 'aipan-breaker',
-    title: 'Aipan Breaker',
-    garhwaliSubtitle: 'Mandala arcade',
-    description:
-      'Bounce a glowing brass ball off Dida’s carved walnut paddle to shatter sacred geometric Aipan motifs, trigger ghanti shockwaves, and catch falling Kafals.',
-    badge: 'Playable',
-    status: 'playable',
-    unlockKafals: 400,
-    accentColor: '#9E2A2B',
-    controlsHint: 'Drag, mouse, or A/D to slide · Tap or Space to launch',
-    logicalWidth: 384,
-    logicalHeight: 240,
-    load: () => import('./aipan-breaker').then((m) => m.aipanBreakerModule),
-  },
+  // {
+  //   id: 'aipan-breaker',
+  //   title: 'Aipan Breaker',
+  //   garhwaliSubtitle: 'Mandala arcade',
+  //   description:
+  //     'Bounce a glowing brass ball off Dida’s carved walnut paddle to shatter sacred geometric Aipan motifs, trigger ghanti shockwaves, and catch falling Kafals.',
+  //   badge: 'Playable',
+  //   status: 'playable',
+  //   unlockKafals: 400,
+  //   accentColor: '#9E2A2B',
+  //   controlsHint: 'Drag, mouse, or A/D to slide · Tap or Space to launch',
+  //   logicalWidth: 384,
+  //   logicalHeight: 240,
+  //   load: () => import('./aipan-breaker').then((m) => m.aipanBreakerModule),
+  // },
 ];
 
 export function getGameById(id: string): GameCatalogEntry | undefined {
