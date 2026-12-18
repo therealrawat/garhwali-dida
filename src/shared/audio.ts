@@ -4,6 +4,11 @@ class RetroAudioEngine {
   private ctx: AudioContext | null = null;
   private masterGain: GainNode | null = null;
   private noiseBuffer: AudioBuffer | null = null;
+  private rainBuffer: AudioBuffer | null = null;
+  private rainSource: AudioBufferSourceNode | null = null;
+  private rainGain: GainNode | null = null;
+  private rainDesired = false;
+  private rainStopTimer: number | null = null;
   private muted: boolean;
   private gestureHooked = false;
 
@@ -76,9 +81,12 @@ class RetroAudioEngine {
     if (this.ctx && this.masterGain) {
       this.masterGain.gain.setValueAtTime(muted ? 0 : 1, this.ctx.currentTime);
       if (muted && this.ctx.state === 'running') {
+        this.stopRainNodesImmediate();
         void this.ctx.suspend().catch(() => {});
       } else if (!muted && this.ctx.state === 'suspended') {
-        void this.ctx.resume().catch(() => {});
+        void this.ctx.resume().then(() => this.syncRainAmbience()).catch(() => {});
+      } else if (!muted) {
+        this.syncRainAmbience();
       }
     }
   }
@@ -102,7 +110,14 @@ class RetroAudioEngine {
     }
 
     if (ctx.state === 'suspended') {
-      void ctx.resume().catch(() => {});
+      void ctx
+        .resume()
+        .then(() => {
+          this.syncRainAmbience();
+        })
+        .catch(() => {});
+    } else {
+      this.syncRainAmbience();
     }
 
     // Play a 1-sample silent buffer to unlock iOS/Android Safari Web Audio hardware
@@ -469,6 +484,138 @@ class RetroAudioEngine {
     });
   }
 
+  private getRainBuffer(ctx: AudioContext): AudioBuffer {
+    if (this.rainBuffer && this.rainBuffer.sampleRate === ctx.sampleRate) {
+      return this.rainBuffer;
+    }
+    const duration = 3.0;
+    const len = Math.floor(ctx.sampleRate * duration);
+    const buffer = ctx.createBuffer(1, len, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+
+    // Pink-ish noise bed for warm, natural monsoon rain instead of harsh white static
+    let b0 = 0;
+    let b1 = 0;
+    let b2 = 0;
+    for (let i = 0; i < len; i++) {
+      const white = Math.random() * 2 - 1;
+      b0 = 0.997 * b0 + white * 0.029;
+      b1 = 0.985 * b1 + white * 0.032;
+      b2 = 0.95 * b2 + white * 0.048;
+      data[i] = (b0 + b1 + b2 + white * 0.14) * 0.55;
+    }
+
+    // Scatter soft raindrop patter impulses (stone courtyard & slate eaves feel)
+    const dropCount = 190;
+    for (let d = 0; d < dropCount; d++) {
+      const start = Math.floor(Math.random() * (len - 320));
+      const amp = 0.14 + Math.random() * 0.24;
+      const decay = 40 + Math.floor(Math.random() * 140);
+      for (let j = 0; j < decay && start + j < len; j++) {
+        const env = Math.exp(-j / (decay * 0.28));
+        data[start + j] += (Math.random() * 2 - 1) * amp * env;
+      }
+    }
+
+    // Crossfade loop seam so the 3s loop repeats invisibly
+    const fadeLen = Math.min(2048, Math.floor(len * 0.08));
+    for (let i = 0; i < fadeLen; i++) {
+      const t = i / fadeLen;
+      data[len - fadeLen + i] =
+        data[len - fadeLen + i] * (1 - t) + data[i] * t;
+    }
+
+    this.rainBuffer = buffer;
+    return buffer;
+  }
+
+  private stopRainNodesImmediate(): void {
+    if (this.rainStopTimer !== null) {
+      window.clearTimeout(this.rainStopTimer);
+      this.rainStopTimer = null;
+    }
+    if (this.rainSource) {
+      try {
+        this.rainSource.stop();
+      } catch {
+        // Ignore if already stopped
+      }
+      this.rainSource.disconnect();
+      this.rainSource = null;
+    }
+    if (this.rainGain) {
+      this.rainGain.disconnect();
+      this.rainGain = null;
+    }
+  }
+
+  private syncRainAmbience(): void {
+    if (this.muted || !this.rainDesired) {
+      if (!this.ctx || !this.rainGain) return;
+      const now = this.ctx.currentTime;
+      this.rainGain.gain.cancelScheduledValues(now);
+      this.rainGain.gain.setTargetAtTime(0.0001, now, 0.16);
+      if (this.rainStopTimer === null) {
+        this.rainStopTimer = window.setTimeout(() => {
+          this.rainStopTimer = null;
+          if (!this.rainDesired || this.muted) {
+            this.stopRainNodesImmediate();
+          }
+        }, 700);
+      }
+      return;
+    }
+
+    const ctx = this.getOrCreateContext();
+    if (!ctx || !this.masterGain || ctx.state !== 'running') return;
+
+    if (this.rainStopTimer !== null) {
+      window.clearTimeout(this.rainStopTimer);
+      this.rainStopTimer = null;
+    }
+
+    if (!this.rainSource || !this.rainGain) {
+      const src = ctx.createBufferSource();
+      src.buffer = this.getRainBuffer(ctx);
+      src.loop = true;
+
+      const hp = ctx.createBiquadFilter();
+      hp.type = 'highpass';
+      hp.frequency.setValueAtTime(280, ctx.currentTime);
+
+      const lp = ctx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.setValueAtTime(2150, ctx.currentTime);
+
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(0.0001, ctx.currentTime);
+
+      src.connect(hp);
+      hp.connect(lp);
+      lp.connect(gain);
+      gain.connect(this.masterGain);
+      src.start(ctx.currentTime);
+
+      this.rainSource = src;
+      this.rainGain = gain;
+    }
+
+    const now = ctx.currentTime;
+    this.rainGain.gain.cancelScheduledValues(now);
+    this.rainGain.gain.setTargetAtTime(0.115, now, 0.15);
+  }
+
+  public setRainAmbience(active: boolean): void {
+    this.rainDesired = active;
+    this.syncRainAmbience();
+  }
+
+  public footstepTrail(alt = false): void {
+    // Grounded earthen trail step: soft grit scuff + subtle heel thump
+    this.playNoise(0.044, alt ? 1160 : 980, 'bandpass', 0.048, 0);
+    this.playTone(alt ? 142 : 126, 72, 0.038, 'triangle', 0.044, 0);
+  }
+
   public footstepKhet(): void {
     this.playTone(135, 85, 0.035, 'triangle', 0.035);
     this.playNoise(0.03, 900, 'lowpass', 0.025);
@@ -552,9 +699,12 @@ class RetroAudioEngine {
   }
 
   public pebbleHit(): void {
-    // Crisp tactile stone-on-hide thwack
-    this.playFilteredTone(185, 82, 0.065, 'triangle', 'lowpass', 720, 260, 0.07, 0, 0.004);
-    this.playNoise(0.032, 1650, 'bandpass', 0.045, 0);
+    // Solid stone-on-hide impact: sharp crack transient + heavy blunt thud + scatter tail
+    this.playNoise(0.022, 2600, 'bandpass', 0.14, 0);
+    this.playTone(620, 140, 0.026, 'square', 0.06, 0);
+    this.playFilteredTone(215, 52, 0.115, 'triangle', 'lowpass', 920, 190, 0.16, 0, 0.003);
+    this.playTone(118, 42, 0.125, 'sine', 0.145, 0.004);
+    this.playNoise(0.065, 1120, 'bandpass', 0.088, 0.015);
   }
 
   public pebbleDirt(): void {
@@ -576,11 +726,11 @@ class RetroAudioEngine {
     this.playFilteredTone(580, 820, 0.055, 'sine', 'bandpass', 1250, 1500, 0.036, 0.125, 0.008, 1.2);
   }
 
-  public boarGrunt(): void {
+  public boarGrunt(delaySec = 0): void {
     // Short deep raspy boar snort & grunt
-    this.playFilteredTone(96, 58, 0.13, 'sawtooth', 'lowpass', 360, 210, 0.065, 0, 0.012, 1.4);
-    this.playNoise(0.065, 620, 'bandpass', 0.048, 0.02);
-    this.playFilteredTone(86, 54, 0.09, 'sawtooth', 'lowpass', 310, 190, 0.045, 0.1, 0.01);
+    this.playFilteredTone(96, 58, 0.13, 'sawtooth', 'lowpass', 360, 210, 0.065, delaySec, 0.012, 1.4);
+    this.playNoise(0.065, 620, 'bandpass', 0.048, delaySec + 0.02);
+    this.playFilteredTone(86, 54, 0.09, 'sawtooth', 'lowpass', 310, 190, 0.045, delaySec + 0.1, 0.01);
   }
 
   public cropMunch(): void {
@@ -604,16 +754,36 @@ class RetroAudioEngine {
     this.playTone(523.25, 659.25, 0.07, 'triangle', 0.04, 0.025);
   }
 
+  public bucketSet(): void {
+    // Setting an empty brass bucket down on stone courtyard: dull thud + hollow brass clang
+    this.playFilteredTone(155, 68, 0.09, 'triangle', 'lowpass', 480, 180, 0.11, 0, 0.004);
+    this.playTone(430, 415, 0.14, 'triangle', 0.06, 0.008);
+    this.playTone(860, 842, 0.11, 'sine', 0.04, 0.012);
+    this.playNoise(0.032, 1450, 'bandpass', 0.055, 0);
+  }
+
+  public bucketTap(): void {
+    // Quick hollow tap on an empty brass bucket
+    this.playTone(510, 488, 0.085, 'triangle', 0.048, 0);
+    this.playNoise(0.02, 1850, 'bandpass', 0.035, 0);
+  }
+
   public bucketSplash(): void {
-    // Brass bucket water scoop / empty splash
-    this.playNoise(0.11, 1600, 'bandpass', 0.055, 0);
-    this.playTone(392, 523.25, 0.07, 'triangle', 0.04, 0.02);
+    // Brass bucket tip + heavy water pour/splash onto stone
+    this.playTone(470, 520, 0.055, 'triangle', 0.042, 0);
+    this.playNoise(0.16, 1350, 'bandpass', 0.085, 0.015);
+    this.playNoise(0.2, 2250, 'highpass', 0.048, 0.05);
+    this.playNoise(0.12, 720, 'lowpass', 0.065, 0.04);
+    this.playFilteredTone(320, 540, 0.085, 'sine', 'bandpass', 900, 1500, 0.035, 0.06);
   }
 
   public lanternTrim(): void {
-    // Soft brass latch clink + warm kerosene flare
-    this.playTone(660, 880, 0.06, 'sine', 0.045, 0);
-    this.playNoise(0.08, 950, 'lowpass', 0.032, 0.02);
+    // Brass latch/switch snap + match-wick strike + warm kerosene flare
+    this.playNoise(0.018, 3200, 'highpass', 0.088, 0);
+    this.playTone(1240, 480, 0.024, 'triangle', 0.055, 0);
+    this.playNoise(0.085, 2400, 'bandpass', 0.075, 0.028);
+    this.playNoise(0.24, 680, 'lowpass', 0.095, 0.065);
+    this.playFilteredTone(185, 118, 0.19, 'triangle', 'lowpass', 520, 260, 0.052, 0.07, 0.016);
   }
 
   public phoneChime(): void {

@@ -81,6 +81,8 @@ export class PalayanEngine implements GameSessionController {
   private boarTimer = 3.2;
   private nextBoarId = 1;
   private munchAudioCooldown = 0;
+  private footstepCooldown = 0.04;
+  private footstepAlt = false;
   private shakeTimer = 0;
 
   private boars: BoarEntity[] = [];
@@ -278,6 +280,7 @@ export class PalayanEngine implements GameSessionController {
   public pause(): void {
     if (this.phase === 'playing') {
       this.phase = 'paused';
+      sfx.setRainAmbience(false);
     }
   }
 
@@ -285,6 +288,7 @@ export class PalayanEngine implements GameSessionController {
     if (this.phase === 'paused') {
       this.phase = 'playing';
       this.lastTimestamp = performance.now();
+      sfx.setRainAmbience(this.rainActive);
     }
   }
 
@@ -295,6 +299,7 @@ export class PalayanEngine implements GameSessionController {
   }
 
   public destroy(): void {
+    sfx.setRainAmbience(false);
     if (this.rafId !== null) {
       window.cancelAnimationFrame(this.rafId);
       this.rafId = null;
@@ -330,9 +335,12 @@ export class PalayanEngine implements GameSessionController {
 
     const cfg = SEASON_CONFIGS[0];
     this.rainActive = false;
+    sfx.setRainAmbience(false);
     this.rainTimer = randRange(cfg.rainIntervalMin, cfg.rainIntervalMax);
     this.boarTimer = 2.6;
     this.munchAudioCooldown = 0;
+    this.footstepCooldown = 0.04;
+    this.footstepAlt = false;
     this.shakeTimer = 0;
 
     this.boars = [];
@@ -411,7 +419,7 @@ export class PalayanEngine implements GameSessionController {
       if (!this.bucketPlaced) {
         this.bucketPlaced = true;
         this.score += 15;
-        sfx.click();
+        sfx.bucketSet();
         this.spawnBurst(EAVES_X, this.groundY - 8, 5, '#D9A438');
         this.spawnCallout(EAVES_X, this.groundY - 32, 'BUCKET SET', '#D9A438');
       } else if (this.bucketFill >= 6) {
@@ -425,7 +433,7 @@ export class PalayanEngine implements GameSessionController {
         this.spawnBurst(EAVES_X, this.groundY - 10, 8, '#7CC6FE');
         this.spawnCallout(EAVES_X, this.groundY - 34, `+${bonus}`, '#7CC6FE');
       } else {
-        sfx.click();
+        sfx.bucketTap();
         this.spawnCallout(EAVES_X, this.groundY - 30, 'CLEAR', '#ABA396');
       }
       return;
@@ -560,6 +568,17 @@ export class PalayanEngine implements GameSessionController {
       this.didaMoving = false;
     }
 
+    if (this.didaMoving) {
+      this.footstepCooldown -= dt;
+      if (this.footstepCooldown <= 0) {
+        this.footstepCooldown = 0.21;
+        sfx.footstepTrail(this.footstepAlt);
+        this.footstepAlt = !this.footstepAlt;
+      }
+    } else {
+      this.footstepCooldown = 0.04;
+    }
+
     // 2. Boar spawns & updates
     this.boarTimer -= dt;
     if (this.boarTimer <= 0) {
@@ -617,7 +636,7 @@ export class PalayanEngine implements GameSessionController {
         if (target.hp <= 0) {
           target.state = 'fleeing';
           target.dir = target.x < MANDUA_X ? -1 : 1;
-          sfx.boarGrunt();
+          sfx.boarGrunt(0.065);
           this.boarsShooed += 1;
           this.score += 30;
           if (this.boarsShooed % 2 === 0) {
@@ -638,6 +657,7 @@ export class PalayanEngine implements GameSessionController {
     this.rainTimer -= dt;
     if (this.rainTimer <= 0) {
       this.rainActive = !this.rainActive;
+      sfx.setRainAmbience(this.rainActive);
       if (this.rainActive) {
         this.rainTimer = cfg.rainDurationSec;
         // Require placing bucket if rain begins while bucket is stowed in Season 2+
@@ -715,6 +735,7 @@ export class PalayanEngine implements GameSessionController {
         this.phase = 'interlude';
         this.interludeGraceTimer = 0.3;
         this.rainActive = false;
+        sfx.setRainAmbience(false);
         this.rainDrops = [];
         this.boars = [];
         this.pebbles = [];
@@ -789,6 +810,7 @@ export class PalayanEngine implements GameSessionController {
 
   private triggerGameOver(survivedAll: boolean, summary: string): void {
     this.phase = 'gameover';
+    sfx.setRainAmbience(false);
     if (survivedAll) {
       sfx.milestone();
     } else {
