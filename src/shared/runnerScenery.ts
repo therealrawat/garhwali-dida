@@ -8,8 +8,10 @@ import {
 } from './runnerAssets';
 
 export type SceneryCategory = 'landmark' | 'foliage' | 'village';
+export type ScenerySheet = 'scenery' | 'houses' | 'temples';
 
 interface PropDef {
+  sheet: ScenerySheet;
   row: number;
   col: number;
   category: SceneryCategory;
@@ -17,25 +19,37 @@ interface PropDef {
   overlap: number;
   speedMin: number;
   speedMax: number;
+  weight: number;
 }
 
 const SCENERY_PROPS: readonly PropDef[] = [
-  // Landmarks
-  { row: 0, col: 0, category: 'landmark', height: 58, overlap: 3, speedMin: 0.45, speedMax: 0.54 },
-  { row: 0, col: 1, category: 'landmark', height: 48, overlap: 3, speedMin: 0.48, speedMax: 0.58 },
-  { row: 0, col: 2, category: 'landmark', height: 52, overlap: 3, speedMin: 0.46, speedMax: 0.56 },
-  // Foliage & structures
-  { row: 1, col: 0, category: 'foliage', height: 64, overlap: 3, speedMin: 0.50, speedMax: 0.64 },
-  { row: 1, col: 1, category: 'foliage', height: 54, overlap: 3, speedMin: 0.50, speedMax: 0.64 },
-  { row: 1, col: 2, category: 'foliage', height: 24, overlap: 3, speedMin: 0.58, speedMax: 0.70 },
-  { row: 1, col: 3, category: 'foliage', height: 26, overlap: 3, speedMin: 0.56, speedMax: 0.68 },
-  // Village life
-  { row: 2, col: 0, category: 'village', height: 34, overlap: 2, speedMin: 0.54, speedMax: 0.66 },
-  { row: 2, col: 1, category: 'village', height: 34, overlap: 2, speedMin: 0.54, speedMax: 0.66 },
-  { row: 2, col: 2, category: 'village', height: 22, overlap: 3, speedMin: 0.60, speedMax: 0.70 },
+  // Primary Village Buildings & Houses (sprites-houses.png, 3x2 grid)
+  { sheet: 'houses', row: 0, col: 0, category: 'landmark', height: 64, overlap: 1, speedMin: 0.43, speedMax: 0.47, weight: 4.0 },
+  { sheet: 'houses', row: 0, col: 1, category: 'landmark', height: 54, overlap: 1, speedMin: 0.43, speedMax: 0.47, weight: 4.0 },
+  { sheet: 'houses', row: 1, col: 0, category: 'landmark', height: 52, overlap: 1, speedMin: 0.43, speedMax: 0.47, weight: 3.5 },
+  { sheet: 'houses', row: 1, col: 1, category: 'landmark', height: 56, overlap: 1, speedMin: 0.43, speedMax: 0.47, weight: 2.8 },
+  { sheet: 'houses', row: 2, col: 0, category: 'landmark', height: 52, overlap: 1, speedMin: 0.43, speedMax: 0.47, weight: 3.2 },
+  { sheet: 'houses', row: 2, col: 1, category: 'landmark', height: 54, overlap: 1, speedMin: 0.43, speedMax: 0.47, weight: 3.2 },
+  // Rare Landmarks (Himalayan temples from sprites-temples.png, 3x2 grid)
+  { sheet: 'temples', row: 0, col: 0, category: 'landmark', height: 70, overlap: 1, speedMin: 0.43, speedMax: 0.47, weight: 0.5 },
+  { sheet: 'temples', row: 0, col: 1, category: 'landmark', height: 64, overlap: 1, speedMin: 0.43, speedMax: 0.47, weight: 0.5 },
+  { sheet: 'temples', row: 1, col: 0, category: 'landmark', height: 64, overlap: 1, speedMin: 0.43, speedMax: 0.47, weight: 0.5 },
+  { sheet: 'temples', row: 1, col: 1, category: 'landmark', height: 68, overlap: 1, speedMin: 0.43, speedMax: 0.47, weight: 0.5 },
+  { sheet: 'temples', row: 2, col: 0, category: 'landmark', height: 50, overlap: 1, speedMin: 0.43, speedMax: 0.47, weight: 0.5 },
+  { sheet: 'temples', row: 2, col: 1, category: 'landmark', height: 68, overlap: 1, speedMin: 0.43, speedMax: 0.47, weight: 0.5 },
+  // Foliage & structures (sprites-scenery.png Row 1)
+  { sheet: 'scenery', row: 1, col: 0, category: 'foliage', height: 64, overlap: 3, speedMin: 0.50, speedMax: 0.64, weight: 1 },
+  { sheet: 'scenery', row: 1, col: 1, category: 'foliage', height: 54, overlap: 3, speedMin: 0.50, speedMax: 0.64, weight: 1 },
+  { sheet: 'scenery', row: 1, col: 2, category: 'foliage', height: 24, overlap: 3, speedMin: 0.58, speedMax: 0.70, weight: 1 },
+  { sheet: 'scenery', row: 1, col: 3, category: 'foliage', height: 26, overlap: 3, speedMin: 0.56, speedMax: 0.68, weight: 1 },
+  // Village life (sprites-scenery.png Row 2)
+  { sheet: 'scenery', row: 2, col: 0, category: 'village', height: 34, overlap: 2, speedMin: 0.54, speedMax: 0.66, weight: 1 },
+  { sheet: 'scenery', row: 2, col: 1, category: 'village', height: 34, overlap: 2, speedMin: 0.54, speedMax: 0.66, weight: 1 },
+  { sheet: 'scenery', row: 2, col: 2, category: 'village', height: 22, overlap: 3, speedMin: 0.60, speedMax: 0.70, weight: 1 },
 ];
 
 export interface ActiveSceneryProp {
+  sheet: ScenerySheet;
   x: number;
   row: number;
   col: number;
@@ -58,6 +72,7 @@ export class ParallaxSceneryPool {
   private propTimer = 0.8;
   private cloudTimer = 1.6;
   private lastCategory: SceneryCategory = 'village';
+  private propsSinceTemple = 2;
 
   constructor(logicalWidth = 384) {
     this.seed(logicalWidth);
@@ -68,6 +83,7 @@ export class ParallaxSceneryPool {
     this.clouds = [];
     this.propTimer = 0.9 + Math.random() * 0.9;
     this.cloudTimer = 1.2 + Math.random() * 1.4;
+    this.propsSinceTemple = 2;
     this.seed(logicalWidth);
   }
 
@@ -80,7 +96,7 @@ export class ParallaxSceneryPool {
     const starterX = [36, 178, 318];
     const starterCategories: SceneryCategory[] = ['foliage', 'landmark', 'village'];
     for (let i = 0; i < starterX.length; i++) {
-      this.spawnPropAt(starterX[i], starterCategories[i]);
+      this.spawnPropAt(starterX[i], starterCategories[i], false);
     }
   }
 
@@ -104,12 +120,12 @@ export class ParallaxSceneryPool {
     for (const p of this.props) {
       p.x -= worldSpeed * p.speedFactor * dt;
     }
-    this.props = this.props.filter((p) => p.x > -140);
+    this.props = this.props.filter((p) => p.x > -180);
 
     this.propTimer -= dt;
     if (this.propTimer <= 0) {
       const nextCat = this.pickNextCategory();
-      this.spawnPropAt(logicalWidth + 60, nextCat);
+      this.spawnPropAt(logicalWidth + 60, nextCat, this.propsSinceTemple >= 3);
       this.propTimer = 1.2 + Math.random() * 1.6;
     }
   }
@@ -122,12 +138,36 @@ export class ParallaxSceneryPool {
     return chosen;
   }
 
-  private spawnPropAt(x: number, category: SceneryCategory): void {
-    const pool = SCENERY_PROPS.filter((p) => p.category === category);
-    const def = pool[Math.floor(Math.random() * pool.length)] ?? SCENERY_PROPS[0];
+  private spawnPropAt(
+    x: number,
+    category: SceneryCategory,
+    allowTemples = true,
+  ): void {
+    const pool = SCENERY_PROPS.filter(
+      (p) =>
+        p.category === category && (allowTemples || p.sheet !== 'temples'),
+    );
+    const totalWeight = pool.reduce((sum, item) => sum + item.weight, 0);
+    let roll = Math.random() * totalWeight;
+    let def = pool[0] ?? SCENERY_PROPS[0];
+    for (const item of pool) {
+      roll -= item.weight;
+      if (roll <= 0) {
+        def = item;
+        break;
+      }
+    }
+
+    if (def.sheet === 'temples') {
+      this.propsSinceTemple = 0;
+    } else {
+      this.propsSinceTemple++;
+    }
+
     const speedFactor =
       def.speedMin + Math.random() * (def.speedMax - def.speedMin);
     this.props.push({
+      sheet: def.sheet,
       x,
       row: def.row,
       col: def.col,
@@ -209,27 +249,44 @@ export function drawParallaxPropsLayer(
   props: readonly ActiveSceneryProp[],
   groundY: number,
 ): boolean {
-  const img = runnerAssets.spritesScenery;
-  if (!runnerAssets.sceneryLoaded || !img) return false;
+  const sheetConfig: Record<
+    ScenerySheet,
+    { img: HTMLImageElement | null; rows: number; cols: number; minW: number }
+  > = {
+    scenery: { img: runnerAssets.spritesScenery, rows: 3, cols: 4, minW: 12 },
+    houses: { img: runnerAssets.spritesHouses, rows: 3, cols: 2, minW: 20 },
+    temples: { img: runnerAssets.spritesTemples, rows: 3, cols: 2, minW: 20 },
+  };
+
+  if (
+    !sheetConfig.scenery.img &&
+    !sheetConfig.houses.img &&
+    !sheetConfig.temples.img
+  ) {
+    return false;
+  }
 
   ctx.save();
+  ctx.imageSmoothingEnabled = false;
   ctx.globalAlpha = 0.82;
   for (const p of props) {
-    const aspect = getGridSpriteAspect(img, 3, 4, p.row, p.col);
-    const dw = Math.max(12, Math.round(p.height * aspect));
+    const cfg = sheetConfig[p.sheet];
+    if (!cfg.img) continue;
+    const aspect = getGridSpriteAspect(cfg.img, cfg.rows, cfg.cols, p.row, p.col);
+    const dw = Math.max(cfg.minW, Math.round(p.height * aspect));
     const dy = Math.round(groundY - p.height + p.overlap);
     drawGridSprite(
       ctx,
-      img,
-      3,
-      4,
+      cfg.img,
+      cfg.rows,
+      cfg.cols,
       p.row,
       p.col,
       p.x,
       dy,
       dw,
       p.height,
-      p.flipX,
+      p.sheet === 'scenery' ? p.flipX : false,
     );
   }
   ctx.restore();

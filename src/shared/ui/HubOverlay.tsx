@@ -46,7 +46,7 @@ export const HubOverlay: React.FC<HubOverlayProps> = ({
                   : 'Garhwali Dida'}
               </h1>
               <p className="text-sm sm:text-base text-[#ABA396] mt-1">
-                Six 16-bit Pahadi arcade trails starring{' '}
+                {playableGames.length === 4 ? 'Four' : playableGames.length} 16-bit Pahadi arcade games starring{' '}
                 {(saveState.selectedCharacter ?? 'dida') === 'dadi' ? 'Dadi' : 'Dida'}
               </p>
             </div>
@@ -88,7 +88,6 @@ export const HubOverlay: React.FC<HubOverlayProps> = ({
             const best = saveState.highScores[game.id] ?? 0;
             const bestWave = saveState.bestWaves?.[game.id] ?? 0;
             const isFeatured = game.id === featuredGame?.id && isUnlocked;
-            const isKhetBacha = game.id === 'khet-bacha';
 
             return (
               <article
@@ -100,17 +99,8 @@ export const HubOverlay: React.FC<HubOverlayProps> = ({
               >
                 <div className="flex flex-wrap items-start justify-between gap-4">
                   <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-2 text-xs text-[#ABA396] mb-2">
-                      <span
-                        className={`w-2 h-2 rounded-full ${isKhetBacha
-                          ? 'bg-[#4A7C59]'
-                          : isUnlocked
-                            ? 'bg-[#4CC38A]'
-                            : 'bg-[#857E73]'
-                          }`}
-                        aria-hidden="true"
-                      />
-                      <span>{game.garhwaliSubtitle}</span>
+                    <div className="text-xs text-[#857E73] mb-2">
+                      {game.garhwaliSubtitle}
                     </div>
                     <h2 className="text-lg sm:text-xl font-medium text-[#EFE9DE]">
                       {game.title}

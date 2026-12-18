@@ -422,7 +422,7 @@ export const App: React.FC = () => {
 
           {/* Compact below-stage controls & telemetry */}
           <div
-            className={`shrink-0 w-full flex items-center justify-between gap-2 text-xs text-[#857E73] px-1 ${
+            className={`shrink-0 w-full flex items-center justify-between gap-3 text-xs text-[#857E73] px-1 ${
               activeGame?.id === 'khet-bacha' ? 'max-w-[420px] sm:max-w-md' : 'sm:max-w-4xl'
             }`}
           >
@@ -439,14 +439,14 @@ export const App: React.FC = () => {
                       (saveState.selectedCharacter ?? 'dida') === 'dida' ? 'dadi' : 'dida',
                     )
                   }
-                  className="ui-control px-2 py-1 rounded bg-[#272420] hover:bg-[#312D28] border border-[#EFE9DE]/12 text-[#EFE9DE] capitalize cursor-pointer"
+                  className="ui-control h-8 px-3 rounded-lg bg-[#272420] hover:bg-[#312D28] border border-[#EFE9DE]/12 text-[#EFE9DE] capitalize cursor-pointer"
                   title="Switch character between Dida and Dadi"
                 >
                   {saveState.selectedCharacter ?? 'dida'}
                 </button>
               ) : null}
               <span>
-                {activeGame?.id === 'aipan-breaker' || activeGame?.id === 'khet-bacha'
+                {activeGame?.id === 'khet-bacha'
                   ? `Wave ${hud.distance ?? 1}`
                   : `${hud.distance ?? 0} m`}
               </span>

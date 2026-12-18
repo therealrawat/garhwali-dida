@@ -256,7 +256,9 @@ function getSheetMetadata(
   const cached = sheetMetaCache.get(img);
   if (cached) return cached;
   const autoStrip =
-    stripWhiteBg ?? img.src.includes('sprites-terrain-biomes');
+    stripWhiteBg ??
+    (img.src.includes('sprites-terrain-biomes') ||
+      img.src.includes('sprites-temples'));
   const meta = scanSheetBoxes(img, rows, cols, autoStrip);
   sheetMetaCache.set(img, meta);
   return meta;
@@ -382,6 +384,8 @@ export function getSeamlessBackdrop(img: HTMLImageElement): HTMLCanvasElement | 
 const SRC_BG_DAY = '/assets/shared/bg-day-trail.png';
 const SRC_BG_DUSK = '/assets/shared/bg-dusk-trail.png';
 const SRC_SCENERY = '/assets/shared/sprites-scenery.png';
+const SRC_HOUSES = '/assets/shared/sprites-houses.png';
+const SRC_TEMPLES = '/assets/shared/sprites-temples.png';
 const SRC_OBSTACLES = '/assets/shared/sprites-obstacles.png';
 const SRC_PREDATORS = '/assets/shared/sprites-predators.png';
 const SRC_DIDA_DADI = '/assets/shared/sprites-dida-dadi.png';
@@ -397,6 +401,12 @@ class RunnerAssetsStore {
   }
   public get spritesScenery(): HTMLImageElement | null {
     return getAsset(SRC_SCENERY) ?? null;
+  }
+  public get spritesHouses(): HTMLImageElement | null {
+    return getAsset(SRC_HOUSES) ?? null;
+  }
+  public get spritesTemples(): HTMLImageElement | null {
+    return getAsset(SRC_TEMPLES) ?? null;
   }
   public get spritesObstacles(): HTMLImageElement | null {
     return getAsset(SRC_OBSTACLES) ?? null;
@@ -422,6 +432,12 @@ class RunnerAssetsStore {
   }
   public get sceneryLoaded(): boolean {
     return Boolean(this.spritesScenery);
+  }
+  public get housesLoaded(): boolean {
+    return Boolean(this.spritesHouses);
+  }
+  public get templesLoaded(): boolean {
+    return Boolean(this.spritesTemples);
   }
   public get obstaclesLoaded(): boolean {
     return Boolean(this.spritesObstacles);

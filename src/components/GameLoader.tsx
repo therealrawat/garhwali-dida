@@ -34,13 +34,13 @@ export const GameLoader: React.FC<GameLoaderProps> = ({
 
         <div className="w-full h-2 rounded bg-[#12110F] border border-[#EFE9DE]/10 overflow-hidden">
           <div
-            className="h-full bg-[#9E2A2B] transition-[width] duration-150 ease-out"
-            style={{ width: `${percent}%` }}
+            className="w-full h-full bg-[#9E2A2B] origin-left transition-transform duration-150 ease-out"
+            style={{ transform: `scaleX(${percent / 100})` }}
           />
         </div>
 
         <div className="flex items-center justify-between text-xs text-[#857E73]">
-          <span>Loading 16-bit trail assets</span>
+          <span>Loading assets</span>
           <span className="font-mono-num">{percent}%</span>
         </div>
       </div>
