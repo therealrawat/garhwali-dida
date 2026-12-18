@@ -254,6 +254,78 @@ class RetroAudioEngine {
     src.stop(now + durationSec + 0.015);
   }
 
+  private playFilteredTone(
+    freqStart: number,
+    freqEnd: number,
+    durationSec: number,
+    type: OscillatorType,
+    filterType: BiquadFilterType,
+    filterFreqStart: number,
+    filterFreqEnd: number,
+    volume: number,
+    delaySec = 0,
+    attackSec = 0.012,
+    q = 1.2,
+  ): void {
+    if (this.muted) return;
+    const ctx = this.getOrCreateContext();
+    if (!ctx || !this.masterGain) return;
+
+    const run = () => {
+      if (this.muted || !this.masterGain || ctx.state !== 'running') return;
+      const now = ctx.currentTime + delaySec;
+      const osc = ctx.createOscillator();
+      const filter = ctx.createBiquadFilter();
+      const gain = ctx.createGain();
+
+      osc.type = type;
+      osc.frequency.setValueAtTime(Math.max(20, freqStart), now);
+      if (freqEnd !== freqStart) {
+        osc.frequency.exponentialRampToValueAtTime(
+          Math.max(20, freqEnd),
+          now + durationSec,
+        );
+      }
+
+      filter.type = filterType;
+      filter.Q.setValueAtTime(q, now);
+      filter.frequency.setValueAtTime(Math.max(40, filterFreqStart), now);
+      if (filterFreqEnd !== filterFreqStart) {
+        filter.frequency.exponentialRampToValueAtTime(
+          Math.max(40, filterFreqEnd),
+          now + durationSec,
+        );
+      }
+
+      const atk = Math.min(attackSec, durationSec * 0.35);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(volume, now + atk);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + durationSec);
+
+      osc.connect(filter);
+      filter.connect(gain);
+      gain.connect(this.masterGain);
+
+      osc.onended = () => {
+        osc.disconnect();
+        filter.disconnect();
+        gain.disconnect();
+      };
+
+      osc.start(now);
+      osc.stop(now + durationSec + 0.02);
+    };
+
+    if (ctx.state === 'running') {
+      run();
+    } else {
+      void ctx
+        .resume()
+        .then(run)
+        .catch(() => {});
+    }
+  }
+
   public click(): void {
     this.playTone(540, 720, 0.045, 'square', 0.05);
   }
@@ -459,67 +531,77 @@ class RetroAudioEngine {
 
   public didaShout(kind: 'hat' | 'aee' | 'chappal' = 'hat'): void {
     if (kind === 'hat') {
-      // Crisp shouted "HAT!" puff
-      this.playNoise(0.06, 1750, 'bandpass', 0.065, 0);
-      this.playTone(390, 270, 0.085, 'triangle', 0.075, 0.008);
-      this.playTone(580, 420, 0.065, 'square', 0.035, 0.012);
+      // Short breathy "Hat" vocal puff in warm baritone register
+      this.playNoise(0.045, 1150, 'bandpass', 0.042, 0);
+      this.playFilteredTone(215, 155, 0.09, 'sawtooth', 'bandpass', 900, 620, 0.048, 0.006, 0.01, 2.2);
     } else if (kind === 'aee') {
-      // Rising/falling Pahadi "AEE!" call
-      this.playNoise(0.055, 1450, 'bandpass', 0.05, 0);
-      this.playTone(310, 520, 0.07, 'triangle', 0.07, 0);
-      this.playTone(520, 440, 0.08, 'triangle', 0.055, 0.06);
+      // Warm rising-falling Pahadi "Aee" call
+      this.playNoise(0.04, 1050, 'bandpass', 0.032, 0);
+      this.playFilteredTone(205, 275, 0.08, 'triangle', 'lowpass', 950, 1200, 0.055, 0, 0.015);
+      this.playFilteredTone(275, 225, 0.09, 'triangle', 'lowpass', 1100, 820, 0.045, 0.075, 0.01);
     } else {
-      // Energetic chappal battle shout
-      this.playNoise(0.075, 1900, 'bandpass', 0.07, 0);
-      this.playTone(420, 660, 0.1, 'square', 0.06, 0);
-      this.playTone(540, 780, 0.11, 'triangle', 0.065, 0.03);
+      // Bold chappal battle call
+      this.playNoise(0.055, 1300, 'bandpass', 0.048, 0);
+      this.playFilteredTone(220, 310, 0.12, 'sawtooth', 'lowpass', 950, 1350, 0.055, 0, 0.012);
     }
   }
 
   public pebbleToss(): void {
-    this.playTone(420, 760, 0.055, 'triangle', 0.045, 0);
-    this.playNoise(0.04, 2400, 'bandpass', 0.03, 0);
+    this.playNoise(0.038, 2200, 'bandpass', 0.024, 0);
+    this.playTone(340, 560, 0.042, 'sine', 0.026, 0);
   }
 
   public pebbleHit(): void {
-    this.playTone(880, 1240, 0.045, 'square', 0.055, 0);
-    this.playTone(310, 190, 0.05, 'triangle', 0.05, 0.015);
+    // Crisp tactile stone-on-hide thwack
+    this.playFilteredTone(185, 82, 0.065, 'triangle', 'lowpass', 720, 260, 0.07, 0, 0.004);
+    this.playNoise(0.032, 1650, 'bandpass', 0.045, 0);
+  }
+
+  public pebbleDirt(): void {
+    // Soft muted thud when hitting empty soil
+    this.playNoise(0.032, 520, 'lowpass', 0.024, 0);
   }
 
   public cowMoo(): void {
-    this.playTone(145, 118, 0.18, 'sawtooth', 0.055, 0);
-    this.playTone(118, 132, 0.14, 'triangle', 0.06, 0.14);
-    this.playTone(132, 98, 0.16, 'sawtooth', 0.045, 0.26);
+    // Warm low-passed formant cow moo
+    this.playFilteredTone(136, 152, 0.16, 'sawtooth', 'lowpass', 420, 480, 0.055, 0, 0.035, 1.8);
+    this.playFilteredTone(152, 112, 0.24, 'sawtooth', 'lowpass', 460, 260, 0.055, 0.15, 0.015, 1.6);
+    this.playFilteredTone(76, 58, 0.36, 'triangle', 'lowpass', 240, 180, 0.04, 0.01, 0.03);
   }
 
   public monkeyScreech(): void {
-    this.playTone(690, 1080, 0.06, 'square', 0.045, 0);
-    this.playTone(960, 640, 0.065, 'square', 0.045, 0.055);
-    this.playTone(760, 1180, 0.07, 'triangle', 0.05, 0.11);
+    // Quick playful macaque chatter (no harsh square lasers)
+    this.playFilteredTone(520, 760, 0.055, 'triangle', 'bandpass', 1100, 1450, 0.042, 0, 0.008, 1.5);
+    this.playFilteredTone(660, 470, 0.06, 'triangle', 'bandpass', 1200, 900, 0.038, 0.06, 0.008, 1.5);
+    this.playFilteredTone(580, 820, 0.055, 'sine', 'bandpass', 1250, 1500, 0.036, 0.125, 0.008, 1.2);
   }
 
   public boarGrunt(): void {
-    this.playTone(115, 62, 0.11, 'sawtooth', 0.07, 0);
-    this.playNoise(0.08, 720, 'lowpass', 0.065, 0.01);
-    this.playTone(96, 54, 0.1, 'square', 0.045, 0.09);
+    // Short deep raspy boar snort & grunt
+    this.playFilteredTone(96, 58, 0.13, 'sawtooth', 'lowpass', 360, 210, 0.065, 0, 0.012, 1.4);
+    this.playNoise(0.065, 620, 'bandpass', 0.048, 0.02);
+    this.playFilteredTone(86, 54, 0.09, 'sawtooth', 'lowpass', 310, 190, 0.045, 0.1, 0.01);
   }
 
   public cropMunch(): void {
-    this.playNoise(0.065, 1600, 'bandpass', 0.055, 0);
-    this.playTone(230, 145, 0.045, 'triangle', 0.04, 0.02);
-    this.playNoise(0.055, 1900, 'bandpass', 0.045, 0.08);
+    // Crisp leafy crunch + tiny nibble pop
+    this.playNoise(0.042, 1350, 'bandpass', 0.034, 0);
+    this.playNoise(0.04, 1700, 'bandpass', 0.03, 0.065);
+    this.playTone(190, 125, 0.038, 'triangle', 0.026, 0.015);
   }
 
   public chappalThrow(): void {
-    this.playNoise(0.14, 1800, 'bandpass', 0.06, 0);
-    this.playTone(320, 640, 0.12, 'triangle', 0.06, 0);
-    this.playTone(640, 380, 0.1, 'square', 0.04, 0.09);
+    // Spinning slipper whoosh across the terrace
+    this.playNoise(0.14, 1450, 'bandpass', 0.045, 0);
+    this.playFilteredTone(230, 420, 0.11, 'triangle', 'lowpass', 900, 1400, 0.045, 0, 0.015);
+    this.playNoise(0.09, 1750, 'bandpass', 0.035, 0.11);
   }
 
   public chappalSlap(): void {
-    this.playNoise(0.11, 2800, 'highpass', 0.11, 0);
-    this.playTone(290, 68, 0.14, 'sawtooth', 0.095, 0);
-    this.playTone(784, 1174.6, 0.08, 'square', 0.05, 0.03);
+    // Punchy rubber chappal slap + deep thump
+    this.playNoise(0.075, 2100, 'bandpass', 0.085, 0);
+    this.playFilteredTone(240, 62, 0.12, 'triangle', 'lowpass', 750, 220, 0.09, 0, 0.004);
+    this.playTone(523.25, 659.25, 0.07, 'triangle', 0.04, 0.025);
   }
 }
 

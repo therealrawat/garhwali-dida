@@ -108,6 +108,13 @@ export class KhetBachaEngine implements GameSessionController {
   private chappalHighlightRow: number | null = null;
   private chappalHighlightTimer = 0;
 
+  // Audio cooldowns (ms) to prevent overlapping SFX spam
+  private lastShoutSfxMs = -1000;
+  private lastMunchSfxMs = -1000;
+  private lastAnimalSfxMs = -1000;
+  private lastSlapSfxMs = -1000;
+  private lastKafalSfxMs = -1000;
+
   // Entities
   private crops: CropPatch[] = [];
   private invaders: Invader[] = [];
@@ -552,7 +559,10 @@ export class KhetBachaEngine implements GameSessionController {
 
     const word = shoutWord ?? SHOUT_WORDS[Math.floor(Math.random() * SHOUT_WORDS.length)];
     const shoutKind = word === 'Aee' ? 'aee' : 'hat';
-    sfx.didaShout(shoutKind);
+    if (this.elapsedMs - this.lastShoutSfxMs >= 720) {
+      this.lastShoutSfxMs = this.elapsedMs;
+      sfx.didaShout(shoutKind);
+    }
     sfx.pebbleToss();
 
     const didaTopY = layout.wallTopY - 64;
@@ -934,7 +944,10 @@ export class KhetBachaEngine implements GameSessionController {
           inv.targetPatchId = targetPatch.id;
           inv.behavior = 'munch';
           inv.munchTimer = 0;
-          sfx.cropMunch();
+          if (this.elapsedMs - this.lastMunchSfxMs >= 420) {
+            this.lastMunchSfxMs = this.elapsedMs;
+            sfx.cropMunch();
+          }
           // Boar deals immediate ramming bite upon hitting a crop patch
           if (inv.kind === 'boar') {
             this.damageCropPatch(targetPatch, inv, layout);
@@ -1008,7 +1021,10 @@ export class KhetBachaEngine implements GameSessionController {
   ): void {
     patch.hp = Math.max(0, patch.hp - 1);
     patch.shakeTimer = 0.25;
-    sfx.cropMunch();
+    if (this.elapsedMs - this.lastMunchSfxMs >= 320) {
+      this.lastMunchSfxMs = this.elapsedMs;
+      sfx.cropMunch();
+    }
 
     const rowY = layout.rows[patch.row]?.groundY ?? 120;
     const bitColor =
@@ -1048,7 +1064,10 @@ export class KhetBachaEngine implements GameSessionController {
       inv.carryingLoot = true;
       inv.behavior = 'bolt';
       inv.dir = inv.x < LOGICAL_WIDTH / 2 ? -1 : 1;
-      sfx.monkeyScreech();
+      if (this.elapsedMs - this.lastAnimalSfxMs >= 260) {
+        this.lastAnimalSfxMs = this.elapsedMs;
+        sfx.monkeyScreech();
+      }
       this.floatingTexts.push({
         x: patch.x - 18,
         y: rowY - 22,
@@ -1094,6 +1113,7 @@ export class KhetBachaEngine implements GameSessionController {
           if (hitInv) {
             this.hitInvader(hitInv, 1, false, layout);
           } else {
+            sfx.pebbleDirt();
             this.spawnParticles(p.targetX, p.targetY, 4, '#A8A29E');
           }
           continue;
@@ -1153,7 +1173,10 @@ export class KhetBachaEngine implements GameSessionController {
     const invY = getInvaderY(inv, layout) + getInvaderHeight(inv.kind) * 0.45;
 
     if (fromChappal) {
-      sfx.chappalSlap();
+      if (this.elapsedMs - this.lastSlapSfxMs >= 85) {
+        this.lastSlapSfxMs = this.elapsedMs;
+        sfx.chappalSlap();
+      }
       this.hitstopTimer = CHAPPAL_HITSTOP_SEC;
       this.shakeTimer = 0.3;
       this.spawnStarBurst(inv.x, invY, 10);
@@ -1189,9 +1212,12 @@ export class KhetBachaEngine implements GameSessionController {
     inv.dir = inv.x < LOGICAL_WIDTH / 2 ? -1 : 1;
     inv.munchTimer = 0;
 
-    if (inv.kind === 'cow') sfx.cowMoo();
-    else if (inv.kind === 'monkey') sfx.monkeyScreech();
-    else sfx.boarGrunt();
+    if (!fromChappal && this.elapsedMs - this.lastAnimalSfxMs >= 240) {
+      this.lastAnimalSfxMs = this.elapsedMs;
+      if (inv.kind === 'cow') sfx.cowMoo();
+      else if (inv.kind === 'monkey') sfx.monkeyScreech();
+      else sfx.boarGrunt();
+    }
 
     const baseScore =
       inv.kind === 'cow'
@@ -1237,7 +1263,10 @@ export class KhetBachaEngine implements GameSessionController {
   private awardKafals(amount: number, x: number, y: number): void {
     this.kafalsCollected += amount;
     this.callbacks.onKafalCollect?.(amount);
-    sfx.kafal();
+    if (this.elapsedMs - this.lastKafalSfxMs >= 180) {
+      this.lastKafalSfxMs = this.elapsedMs;
+      sfx.kafal();
+    }
     this.floatingTexts.push({
       x: clamp(x - 18, 6, LOGICAL_WIDTH - 56),
       y: Math.max(40, y),
