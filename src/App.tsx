@@ -1,10 +1,12 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { GAME_REGISTRY } from './games/registry';
 import { sfx } from './shared/audio';
+import { runnerAssetsReady } from './shared/runnerAssets';
 import {
   addKafals,
   loadSaveState,
   setLastPlayedGame,
+  setSelectedCharacter,
   unlockGameWithKafals,
   updateHighScore,
 } from './shared/storage';
@@ -15,6 +17,7 @@ import type {
   GameModule,
   GameSessionController,
   GameStatus,
+  RunnerCharacter,
   SaveState,
 } from './shared/types';
 import { DidaLoader } from './shared/ui/DidaLoader';
@@ -60,6 +63,8 @@ export const App: React.FC = () => {
         ? Promise.race([document.fonts.ready, waitMs(1200)])
         : Promise.resolve();
 
+    void runnerAssetsReady();
+
     void Promise.all([fontsReady, waitMs(420)]).then(() => {
       if (active && navTokenRef.current === token) {
         setIsLoading(false);
@@ -77,6 +82,11 @@ export const App: React.FC = () => {
     setSaveState(loadSaveState());
   }, []);
 
+  const handleSelectCharacter = useCallback((character: RunnerCharacter) => {
+    sfx.click();
+    setSaveState(setSelectedCharacter(character));
+  }, []);
+
   const handleSelectGame = useCallback(async (entry: GameCatalogEntry) => {
     if (entry.status !== 'playable') return;
     const current = loadSaveState();
@@ -91,7 +101,15 @@ export const App: React.FC = () => {
     setIsLoading(true);
 
     try {
-      const [loadedModule] = await Promise.all([entry.load(), waitMs(380)]);
+      const waitAssets =
+        entry.id === 'kafal-runner' || entry.id === 'bhag-dida'
+          ? Promise.race([runnerAssetsReady(), waitMs(2500)])
+          : Promise.resolve();
+      const [loadedModule] = await Promise.all([
+        entry.load(),
+        waitAssets,
+        waitMs(380),
+      ]);
       if (navTokenRef.current !== token) return;
 
       const updated = setLastPlayedGame(loadedModule.id);
@@ -327,6 +345,7 @@ export const App: React.FC = () => {
           saveState={saveState}
           onSelectGame={handleSelectGame}
           onUnlockGame={handleUnlockGame}
+          onSelectCharacter={handleSelectCharacter}
         />
       ) : (
         <div className="relative w-full h-full flex flex-col items-center justify-center p-2 sm:p-4 gap-2 sm:gap-3">
@@ -352,6 +371,20 @@ export const App: React.FC = () => {
           >
             <span className="truncate">{activeGame?.controlsHint}</span>
             <div className="shrink-0 flex items-center gap-3 sm:gap-4 font-mono-num text-[#ABA396]">
+              {activeGame?.id === 'kafal-runner' || activeGame?.id === 'bhag-dida' ? (
+                <button
+                  type="button"
+                  onClick={() =>
+                    handleSelectCharacter(
+                      (saveState.selectedCharacter ?? 'dida') === 'dida' ? 'dadi' : 'dida',
+                    )
+                  }
+                  className="ui-control px-2 py-0.5 rounded bg-[#272420] hover:bg-[#312D28] border border-[#EFE9DE]/12 text-[#EFE9DE] capitalize cursor-pointer"
+                  title="Switch runner between Dida and Dadi"
+                >
+                  {saveState.selectedCharacter ?? 'dida'}
+                </button>
+              ) : null}
               <span>
                 {activeGame?.id === 'aipan-breaker' || activeGame?.id === 'khet-bacha'
                   ? `Wave ${hud.distance ?? 1}`

@@ -1,4 +1,5 @@
 export type GameStatus = 'idle' | 'playing' | 'paused' | 'gameover';
+export type RunnerCharacter = 'dida' | 'dadi';
 
 export interface GameHudSnapshot {
   score: number;
@@ -79,4 +80,5 @@ export interface SaveState {
   unlockedGames: string[];
   muted: boolean;
   lastPlayedGameId: string;
+  selectedCharacter?: RunnerCharacter;
 }

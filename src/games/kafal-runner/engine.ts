@@ -2,6 +2,7 @@ import { sfx } from '../../shared/audio';
 import type { DidaAnimState } from '../../shared/dida/sprite';
 import { runnerAssets } from '../../shared/runnerAssets';
 import { ParallaxSceneryPool } from '../../shared/runnerScenery';
+import { getSelectedCharacter } from '../../shared/storage';
 import type {
   GameCallbacks,
   GameSessionController,
@@ -613,7 +614,7 @@ export class KafalRunnerEngine implements GameSessionController {
 
   private getDidaAnimState(): DidaAnimState {
     if (this.status === 'gameover') return 'hurt';
-    if (this.status === 'idle') return 'run';
+    if (this.status === 'idle') return 'idle';
     if (!this.onGround) {
       return this.didaVy < 0 ? 'jump' : 'fall';
     }
@@ -635,6 +636,7 @@ export class KafalRunnerEngine implements GameSessionController {
       didaY: this.didaY,
       didaState: this.getDidaAnimState(),
       didaFlash: this.hurtTimer > 0 && Math.floor(this.elapsedMs / 75) % 2 === 0,
+      character: getSelectedCharacter(),
       obstacles: this.obstacles,
       platforms: this.platforms,
       kafals: this.kafals,

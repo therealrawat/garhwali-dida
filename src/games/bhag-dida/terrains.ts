@@ -1,4 +1,5 @@
 import { sfx } from '../../shared/audio';
+import { drawGridSprite, runnerAssets } from '../../shared/runnerAssets';
 import { LOGICAL_WIDTH } from './constants';
 import type { TerrainType } from './types';
 
@@ -81,6 +82,55 @@ export function drawTerrainGround(
   const tileW = 48;
   const shift = Math.floor(scrollPx) % tileW;
   const groundH = logicalHeight - groundY;
+
+  const biomeImg = runnerAssets.spritesTerrainBiomes;
+  if (runnerAssets.terrainBiomesLoaded && biomeImg) {
+    const deepColors: Record<TerrainType, string> = {
+      snow: '#526B87',
+      water: '#1D496B',
+      khet: '#432B1B',
+      bush: '#352217',
+    };
+    ctx.fillStyle = deepColors[terrain];
+    ctx.fillRect(0, groundY + 24, LOGICAL_WIDTH, Math.max(0, groundH - 24));
+
+    const drawTileW = 54;
+    const drawTileH = 48;
+    const tileIdx = Math.floor(scrollPx / drawTileW);
+    const tileShift = Math.floor(scrollPx) % drawTileW;
+    let idx = tileIdx;
+
+    for (let x = -tileShift; x < LOGICAL_WIDTH + drawTileW; x += drawTileW) {
+      let row = 2;
+      let col = 0;
+
+      if (terrain === 'snow') {
+        row = 0;
+        col = idx % 6 === 4 ? 3 : idx % 2 === 0 ? 0 : 1;
+      } else if (terrain === 'water') {
+        row = 1;
+        col = idx % 6 === 4 ? 3 : idx % 5 === 2 ? 2 : 0;
+      } else {
+        row = 2;
+        col = idx % 5 === 3 ? 3 : idx % 2 === 0 ? 0 : 1;
+      }
+
+      drawGridSprite(
+        ctx,
+        biomeImg,
+        3,
+        4,
+        row,
+        col,
+        x,
+        groundY - 6,
+        drawTileW + 1,
+        drawTileH,
+      );
+      idx++;
+    }
+    return;
+  }
 
   switch (terrain) {
     case 'khet': {

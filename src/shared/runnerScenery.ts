@@ -1,3 +1,5 @@
+import type { DidaAnimState } from './dida/sprite';
+import type { RunnerCharacter } from './types';
 import {
   drawGridSprite,
   getGridSpriteAspect,
@@ -70,7 +72,6 @@ export class ParallaxSceneryPool {
   }
 
   private seed(logicalWidth: number): void {
-    // Seed initial clouds & 3 midground props so the trail feels alive from frame 1
     this.clouds.push(
       { x: 56, yRatio: 0.16, height: 22, speedFactor: 0.17 },
       { x: Math.round(logicalWidth * 0.62), yRatio: 0.25, height: 18, speedFactor: 0.22 },
@@ -84,7 +85,6 @@ export class ParallaxSceneryPool {
   }
 
   public update(dt: number, worldSpeed: number, logicalWidth = 384): void {
-    // Scroll & recycle clouds
     for (const c of this.clouds) {
       c.x -= worldSpeed * c.speedFactor * dt;
     }
@@ -101,7 +101,6 @@ export class ParallaxSceneryPool {
       this.cloudTimer = 2.6 + Math.random() * 2.8;
     }
 
-    // Scroll & recycle midground props
     for (const p of this.props) {
       p.x -= worldSpeed * p.speedFactor * dt;
     }
@@ -111,7 +110,6 @@ export class ParallaxSceneryPool {
     if (this.propTimer <= 0) {
       const nextCat = this.pickNextCategory();
       this.spawnPropAt(logicalWidth + 60, nextCat);
-      // Spawn every 1.2s–2.8s with varied spacing
       this.propTimer = 1.2 + Math.random() * 1.6;
     }
   }
@@ -157,19 +155,17 @@ export function drawParallaxBackdropLayer(
 
   ctx.imageSmoothingEnabled = false;
 
-  // Preserve 16:9 proportion so peaks are never squished; anchor trail edge right at groundY
   const drawH = Math.max(220, Math.round(logicalWidth * (9 / 16) * 1.06));
   const drawY = Math.round(groundY - drawH * 0.81);
-  const singleTileW = Math.round(drawH * (img.naturalWidth / img.naturalHeight));
-  const doubleTileW = singleTileW * 2;
+  const tileW = Math.round(drawH * (seamless.width / seamless.height));
 
   if (drawY > 0) {
     ctx.fillStyle = skyFallbackColor;
     ctx.fillRect(0, 0, logicalWidth, drawY + 2);
   }
 
-  const offset = Math.floor(scrollDistancePx * 0.1) % doubleTileW;
-  for (let x = -offset; x < logicalWidth; x += doubleTileW) {
+  const offset = Math.floor(scrollDistancePx * 0.1) % tileW;
+  for (let x = -offset; x < logicalWidth; x += tileW) {
     ctx.drawImage(
       seamless,
       0,
@@ -178,7 +174,7 @@ export function drawParallaxBackdropLayer(
       seamless.height,
       x,
       drawY,
-      doubleTileW,
+      tileW,
       drawH,
     );
   }
@@ -234,5 +230,97 @@ export function drawParallaxPropsLayer(
       p.flipX,
     );
   }
+  return true;
+}
+
+export function drawContactShadow(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  groundY: number,
+  rx: number,
+  ry = 3,
+  alpha = 0.3,
+): void {
+  ctx.save();
+  ctx.fillStyle = `rgba(16, 18, 20, ${alpha.toFixed(2)})`;
+  ctx.beginPath();
+  ctx.ellipse(
+    Math.round(cx),
+    Math.round(groundY + 1),
+    Math.max(4, Math.round(rx)),
+    ry,
+    0,
+    0,
+    Math.PI * 2,
+  );
+  ctx.fill();
+  ctx.restore();
+}
+
+export function drawRunnerCharacter(
+  ctx: CanvasRenderingContext2D,
+  options: {
+    character: RunnerCharacter;
+    x: number;
+    y: number;
+    boxWidth: number;
+    boxHeight: number;
+    groundY: number;
+    state: DidaAnimState;
+    timeMs: number;
+    flashWhite?: boolean;
+  },
+): boolean {
+  const img = runnerAssets.spritesDidaDadi;
+  if (!runnerAssets.didaDadiLoaded || !img) return false;
+
+  const row = options.character === 'dadi' ? 1 : 0;
+  let col = 0;
+  switch (options.state) {
+    case 'idle':
+      col = 0;
+      break;
+    case 'run':
+    case 'sprint':
+      col = (Math.floor(options.timeMs / 95) % 3) + 1;
+      break;
+    case 'jump':
+      col = 4;
+      break;
+    case 'fall':
+    case 'hurt':
+    case 'stumble':
+    default:
+      col = 5;
+      break;
+  }
+
+  const feetY = options.y + options.boxHeight;
+  const airDist = Math.max(0, options.groundY - feetY);
+  const shadowScale = Math.max(0.45, 1 - airDist / 90);
+  drawContactShadow(
+    ctx,
+    options.x + options.boxWidth / 2,
+    options.groundY,
+    13 * shadowScale,
+    3,
+    0.3 * shadowScale,
+  );
+
+  const aspect = getGridSpriteAspect(img, 2, 7, row, col);
+  const drawH = options.boxHeight;
+  const drawW = Math.round(drawH * aspect);
+  const dx = Math.round(options.x + options.boxWidth / 2 - drawW / 2);
+  const dy = Math.round(feetY - drawH);
+
+  if (options.flashWhite) {
+    ctx.save();
+    ctx.globalAlpha = 0.6;
+    drawGridSprite(ctx, img, 2, 7, row, col, dx, dy, drawW, drawH, false);
+    ctx.restore();
+  } else {
+    drawGridSprite(ctx, img, 2, 7, row, col, dx, dy, drawW, drawH, false);
+  }
+
   return true;
 }

@@ -2,7 +2,7 @@ import { sfx } from '../../shared/audio';
 import type { DidaAnimState } from '../../shared/dida/sprite';
 import { runnerAssets } from '../../shared/runnerAssets';
 import { ParallaxSceneryPool } from '../../shared/runnerScenery';
-import { updateBhagDidaStats } from '../../shared/storage';
+import { getSelectedCharacter, updateBhagDidaStats } from '../../shared/storage';
 import type {
   GameCallbacks,
   GameSessionController,
@@ -1117,7 +1117,7 @@ export class BhagDidaEngine implements GameSessionController {
 
   private getDidaAnimState(): DidaAnimState {
     if (this.status === 'gameover' || this.status === 'takedown') return 'hurt';
-    if (this.status === 'idle') return 'sprint';
+    if (this.status === 'idle') return 'idle';
     if (!this.onGround) return this.didaVy < 0 ? 'jump' : 'fall';
     if (this.stumbleTimer > 0) return 'stumble';
     return 'sprint';
@@ -1141,6 +1141,7 @@ export class BhagDidaEngine implements GameSessionController {
       didaY: this.didaY,
       didaState: this.getDidaAnimState(),
       didaFlash: this.scratchFlashTimer > 0 && Math.floor(this.elapsedMs / 75) % 2 === 0,
+      character: getSelectedCharacter(),
       scratchFlash: this.scratchFlashTimer > 0,
       chaiActive: this.chaiTimer > 0,
       chaiRatio: this.chaiTimer / CHAI_DURATION_SEC,

@@ -1,4 +1,4 @@
-import type { SaveState } from './types';
+import type { RunnerCharacter, SaveState } from './types';
 
 const STORAGE_KEY = 'garhwali_dida_save_v1';
 const SAVE_VERSION = 1;
@@ -13,6 +13,7 @@ const DEFAULT_SAVE: SaveState = {
   unlockedGames: ['kafal-runner'],
   muted: false,
   lastPlayedGameId: 'kafal-runner',
+  selectedCharacter: 'dida',
 };
 
 export function loadSaveState(): SaveState {
@@ -42,6 +43,7 @@ export function loadSaveState(): SaveState {
           : ['kafal-runner'],
       muted: Boolean(parsed.muted),
       lastPlayedGameId: typeof parsed.lastPlayedGameId === 'string' ? parsed.lastPlayedGameId : 'kafal-runner',
+      selectedCharacter: parsed.selectedCharacter === 'dadi' ? 'dadi' : 'dida',
     };
   } catch {
     return {
@@ -173,6 +175,17 @@ export function unlockGameWithKafals(
 export function setLastPlayedGame(gameId: string): SaveState {
   const current = loadSaveState();
   const next: SaveState = { ...current, lastPlayedGameId: gameId };
+  saveSaveState(next);
+  return next;
+}
+
+export function getSelectedCharacter(): RunnerCharacter {
+  return loadSaveState().selectedCharacter === 'dadi' ? 'dadi' : 'dida';
+}
+
+export function setSelectedCharacter(character: RunnerCharacter): SaveState {
+  const current = loadSaveState();
+  const next: SaveState = { ...current, selectedCharacter: character };
   saveSaveState(next);
   return next;
 }

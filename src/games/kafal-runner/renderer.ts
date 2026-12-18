@@ -8,11 +8,14 @@ import {
 import {
   type ActiveCloud,
   type ActiveSceneryProp,
+  drawContactShadow,
   drawParallaxBackdropLayer,
   drawParallaxCloudsLayer,
   drawParallaxPropsLayer,
+  drawRunnerCharacter,
 } from '../../shared/runnerScenery';
-import { DIDA_PIXEL_SIZE, LOGICAL_WIDTH } from './constants';
+import type { RunnerCharacter } from '../../shared/types';
+import { DIDA_HEIGHT, DIDA_PIXEL_SIZE, DIDA_WIDTH, LOGICAL_WIDTH } from './constants';
 import type { KafalItem, Obstacle, Platform } from './spawner';
 
 export interface Particle {
@@ -45,6 +48,7 @@ export interface RenderState {
   didaY: number;
   didaState: DidaAnimState;
   didaFlash: boolean;
+  character: RunnerCharacter;
   obstacles: Obstacle[];
   platforms: Platform[];
   kafals: KafalItem[];
@@ -189,15 +193,28 @@ export function renderKafalRunner(
     }
   }
 
-  // 10. Mascot: Garhwali Dida
-  drawDida(ctx, {
+  // 10. Mascot: Garhwali Dida / Dadi (sprite sheet with procedural fallback)
+  const drewRunner = drawRunnerCharacter(ctx, {
+    character: state.character,
     x: state.didaX,
     y: state.didaY,
-    pixelSize: DIDA_PIXEL_SIZE,
+    boxWidth: DIDA_WIDTH,
+    boxHeight: DIDA_HEIGHT,
+    groundY,
     state: state.didaState,
     timeMs: state.timeMs,
     flashWhite: state.didaFlash,
   });
+  if (!drewRunner) {
+    drawDida(ctx, {
+      x: state.didaX,
+      y: state.didaY,
+      pixelSize: DIDA_PIXEL_SIZE,
+      state: state.didaState,
+      timeMs: state.timeMs,
+      flashWhite: state.didaFlash,
+    });
+  }
 
   // 11. Particles & Floating Score Popups
   for (const p of state.particles) {
@@ -395,7 +412,40 @@ function drawGroundTrail(
   groundY: number,
   logicalHeight: number,
 ): void {
-  // Lush grass lip
+  const groundImg = runnerAssets.spritesTrailPlatforms;
+  if (runnerAssets.trailPlatformsLoaded && groundImg) {
+    // Deep earthen fill for tall portrait space below ground tiles
+    ctx.fillStyle = '#4A311E';
+    ctx.fillRect(0, groundY + 18, LOGICAL_WIDTH, Math.max(0, logicalHeight - (groundY + 18)));
+    ctx.fillStyle = '#382415';
+    ctx.fillRect(0, groundY + 38, LOGICAL_WIDTH, Math.max(0, logicalHeight - (groundY + 38)));
+
+    const tileW = 48;
+    const tileH = 44;
+    const tileIdx = Math.floor(offset / tileW);
+    const shift = Math.floor(offset) % tileW;
+    let idx = tileIdx;
+
+    for (let x = -shift; x < LOGICAL_WIDTH + tileW; x += tileW) {
+      const col = idx % 2 === 0 ? 0 : 1;
+      drawGridSprite(
+        ctx,
+        groundImg,
+        3,
+        5,
+        1,
+        col,
+        x,
+        groundY - 4,
+        tileW + 1,
+        tileH,
+      );
+      idx++;
+    }
+    return;
+  }
+
+  // Lush grass lip (procedural fallback)
   ctx.fillStyle = '#4C8C4A';
   ctx.fillRect(0, groundY, LOGICAL_WIDTH, 5);
   ctx.fillStyle = '#72B043';
@@ -433,7 +483,23 @@ function drawGroundTrail(
 function drawPlatform(ctx: CanvasRenderingContext2D, plat: Platform): void {
   const x = Math.round(plat.x);
   const y = Math.round(plat.y);
-  // Deodar wooden machan deck
+  const platImg = runnerAssets.spritesTrailPlatforms;
+
+  if (runnerAssets.trailPlatformsLoaded && platImg) {
+    let col = 2;
+    let drawH = 14;
+    if (plat.width >= 60) {
+      col = 0; // wide lashed log platform
+      drawH = 16;
+    } else if (plat.width >= 44) {
+      col = 1; // sturdy wooden deck with posts
+      drawH = 22;
+    }
+    drawGridSprite(ctx, platImg, 3, 5, 0, col, x - 2, y - 2, plat.width + 4, drawH);
+    return;
+  }
+
+  // Deodar wooden machan deck (procedural fallback)
   ctx.fillStyle = '#160F1D';
   ctx.fillRect(x, y, plat.width, plat.height);
   ctx.fillStyle = DIDA_THEME.deodarWood;
@@ -466,6 +532,14 @@ function drawObstacle(
     const drawW = Math.max(obs.width, Math.round(drawH * aspect));
     const dx = Math.round(obs.x + obs.width / 2 - drawW / 2);
     const dy = Math.round(obs.y + obs.height - drawH + 1);
+    drawContactShadow(
+      ctx,
+      obs.x + obs.width / 2,
+      obs.y + obs.height,
+      drawW * 0.44,
+      3,
+      0.3,
+    );
     drawGridSprite(ctx, obsImg, 2, 4, row, col, dx, dy, drawW, drawH);
     return;
   }

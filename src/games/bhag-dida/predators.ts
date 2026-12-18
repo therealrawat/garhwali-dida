@@ -4,7 +4,9 @@ import {
   getGridSpriteAspect,
   runnerAssets,
 } from '../../shared/runnerAssets';
-import { DIDA_PIXEL_SIZE } from './constants';
+import { drawContactShadow, drawRunnerCharacter } from '../../shared/runnerScenery';
+import type { RunnerCharacter } from '../../shared/types';
+import { DIDA_HEIGHT, DIDA_PIXEL_SIZE, DIDA_WIDTH } from './constants';
 import type { PredatorType } from './types';
 
 export interface PredatorMeta {
@@ -62,6 +64,7 @@ export function drawPredatorChase(
       const col = Math.floor(timeMs / 135) % 2;
       const drawH = 30;
       const drawW = Math.round(drawH * getGridSpriteAspect(predImg, 3, 3, 0, col));
+      drawContactShadow(ctx, px - 10 + drawW / 2, groundY, drawW * 0.42, 3, 0.3);
       drawGridSprite(ctx, predImg, 3, 3, 0, col, px - 10, groundY - drawH + 1, drawW, drawH);
       return;
     }
@@ -69,6 +72,7 @@ export function drawPredatorChase(
       const col = Math.floor(timeMs / 150) % 2;
       const drawH = 36;
       const drawW = Math.round(drawH * getGridSpriteAspect(predImg, 3, 3, 1, col));
+      drawContactShadow(ctx, px - 10 + drawW / 2, groundY, drawW * 0.42, 3, 0.3);
       drawGridSprite(ctx, predImg, 3, 3, 1, col, px - 10, groundY - drawH + 1, drawW, drawH);
       return;
     }
@@ -77,6 +81,7 @@ export function drawPredatorChase(
     const drawH = 42;
     const drawW = Math.round(drawH * getGridSpriteAspect(predImg, 3, 3, 2, col));
     const proximityBoost = chaseGap < 44 ? 0.08 : 0;
+    drawContactShadow(ctx, px - 6 + drawW / 2, groundY, drawW * 0.32, 3, 0.22);
     ctx.save();
     ctx.globalAlpha = 0.84 + Math.sin(timeMs * 0.01) * 0.06 + proximityBoost;
     drawGridSprite(
@@ -120,8 +125,33 @@ export function drawTakedownSequence(
   didaY: number,
   groundY: number,
   timeMs: number,
+  character: RunnerCharacter = 'dida',
 ): void {
   const flash = Math.floor(timeMs / 70) % 2 === 0;
+
+  const drawFallenRunner = (yPos: number, flashWhite: boolean) => {
+    const drew = drawRunnerCharacter(ctx, {
+      character,
+      x: didaX,
+      y: yPos,
+      boxWidth: DIDA_WIDTH,
+      boxHeight: DIDA_HEIGHT,
+      groundY,
+      state: 'hurt',
+      timeMs,
+      flashWhite,
+    });
+    if (!drew) {
+      drawDida(ctx, {
+        x: didaX,
+        y: yPos,
+        pixelSize: DIDA_PIXEL_SIZE,
+        state: 'hurt',
+        timeMs,
+        flashWhite,
+      });
+    }
+  };
 
   if (kind === 'bagh') {
     // Bagh pounces forward onto Dida and slashes
@@ -130,14 +160,10 @@ export function drawTakedownSequence(
     const baghX = didaX - 38 + pounceT * 32;
     const baghY = groundY - 24 - arcY;
 
-    drawDida(ctx, {
-      x: didaX,
-      y: Math.min(groundY - 36, didaY + (progress > 0.35 ? 6 : 0)),
-      pixelSize: DIDA_PIXEL_SIZE,
-      state: 'hurt',
-      timeMs,
-      flashWhite: progress > 0.3 && progress < 0.7 && flash,
-    });
+    drawFallenRunner(
+      Math.min(groundY - 36, didaY + (progress > 0.35 ? 6 : 0)),
+      progress > 0.3 && progress < 0.7 && flash,
+    );
 
     const predImg = runnerAssets.spritesPredators;
     if (runnerAssets.predatorsLoaded && predImg) {
@@ -163,14 +189,10 @@ export function drawTakedownSequence(
     const rearing = progress >= 0.2 && progress < 0.58;
     const slamOffset = progress >= 0.58 && progress < 0.75 ? 4 : 0;
 
-    drawDida(ctx, {
-      x: didaX,
-      y: Math.min(groundY - 34, didaY + slamOffset),
-      pixelSize: DIDA_PIXEL_SIZE,
-      state: 'hurt',
-      timeMs,
-      flashWhite: progress > 0.55 && progress < 0.85 && flash,
-    });
+    drawFallenRunner(
+      Math.min(groundY - 34, didaY + slamOffset),
+      progress > 0.55 && progress < 0.85 && flash,
+    );
 
     const predImg = runnerAssets.spritesPredators;
     if (runnerAssets.predatorsLoaded && predImg) {
@@ -203,14 +225,10 @@ export function drawTakedownSequence(
 
   ctx.save();
   ctx.globalAlpha = didaFade;
-  drawDida(ctx, {
-    x: didaX,
-    y: Math.min(groundY - 32, didaY + collapseOffset),
-    pixelSize: DIDA_PIXEL_SIZE,
-    state: 'hurt',
-    timeMs,
-    flashWhite: progress > 0.28 && progress < 0.65 && flash,
-  });
+  drawFallenRunner(
+    Math.min(groundY - 32, didaY + collapseOffset),
+    progress > 0.28 && progress < 0.65 && flash,
+  );
   ctx.restore();
 
   // Swirling pale-mist & crimson spirit shroud around Dida

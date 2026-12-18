@@ -8,13 +8,18 @@ import {
 import {
   type ActiveCloud,
   type ActiveSceneryProp,
+  drawContactShadow,
   drawParallaxBackdropLayer,
   drawParallaxCloudsLayer,
   drawParallaxPropsLayer,
+  drawRunnerCharacter,
 } from '../../shared/runnerScenery';
+import type { RunnerCharacter } from '../../shared/types';
 import {
   CHASE_GAP_MAX,
+  DIDA_HEIGHT,
   DIDA_PIXEL_SIZE,
+  DIDA_WIDTH,
   LOGICAL_WIDTH,
 } from './constants';
 import {
@@ -45,6 +50,7 @@ export interface BhagDidaRenderState {
   didaY: number;
   didaState: DidaAnimState;
   didaFlash: boolean;
+  character: RunnerCharacter;
   scratchFlash: boolean;
   chaiActive: boolean;
   chaiRatio: number;
@@ -149,6 +155,7 @@ export function renderBhagDida(
       state.didaY,
       groundY,
       state.timeMs,
+      state.character,
     );
   } else {
     const predatorX = state.didaX - state.chaseGap - 34;
@@ -174,14 +181,27 @@ export function renderBhagDida(
       );
     }
 
-    drawDida(ctx, {
+    const drewRunner = drawRunnerCharacter(ctx, {
+      character: state.character,
       x: state.didaX,
       y: state.didaY,
-      pixelSize: DIDA_PIXEL_SIZE,
+      boxWidth: DIDA_WIDTH,
+      boxHeight: DIDA_HEIGHT,
+      groundY,
       state: state.didaState,
       timeMs: state.timeMs,
       flashWhite: state.didaFlash,
     });
+    if (!drewRunner) {
+      drawDida(ctx, {
+        x: state.didaX,
+        y: state.didaY,
+        pixelSize: DIDA_PIXEL_SIZE,
+        state: state.didaState,
+        timeMs: state.timeMs,
+        flashWhite: state.didaFlash,
+      });
+    }
 
     if (state.scratchFlash) {
       ctx.fillStyle = 'rgba(158, 42, 43, 0.45)';
@@ -405,6 +425,17 @@ function drawObstacle(
     const drawW = Math.max(obs.width, Math.round(drawH * aspect));
     const dx = Math.round(obs.x + obs.width / 2 - drawW / 2);
     const dy = Math.round(obs.y + obs.height - drawH + 1);
+
+    if (obs.kind !== 'stepping-stone') {
+      drawContactShadow(
+        ctx,
+        obs.x + obs.width / 2,
+        obs.y + obs.height,
+        drawW * 0.44,
+        3,
+        0.3,
+      );
+    }
 
     if (obs.kind === 'rolling-stone') {
       ctx.save();
