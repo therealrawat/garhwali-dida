@@ -6,7 +6,7 @@ import {
   ACTION_COOLDOWN_SEC,
   DIDA_WALK_SPEED,
   EAVES_X,
-  INTERLUDE_CALLS,
+  getInterludeCall,
   LANTERN_X,
   LOGICAL_HEIGHT,
   LOGICAL_WIDTH,
@@ -824,12 +824,14 @@ export class PalayanEngine implements GameSessionController {
     const shakeX = shakeMag > 0 ? (Math.random() - 0.5) * 2 * shakeMag : 0;
     const shakeY = shakeMag > 0 ? (Math.random() - 0.5) * 2 * shakeMag : 0;
 
+    const character = getSelectedCharacter();
+
     renderPalayan(this.ctx, {
       timeMs: this.elapsedMs,
       logicalHeight: this.logicalHeight,
       groundY: this.groundY,
       phase: this.phase,
-      character: getSelectedCharacter(),
+      character,
       season: cfg.season,
       seasonGarhwali: cfg.garhwaliName,
       seasonEnglish: cfg.englishName,
@@ -855,7 +857,7 @@ export class PalayanEngine implements GameSessionController {
       shakeY,
       interludeCard:
         this.phase === 'interlude' && (cfg.season === 1 || cfg.season === 2)
-          ? INTERLUDE_CALLS[cfg.season]
+          ? getInterludeCall(cfg.season, character)
           : null,
     });
   }

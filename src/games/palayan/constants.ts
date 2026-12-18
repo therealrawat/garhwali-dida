@@ -1,3 +1,5 @@
+import type { RunnerCharacter } from '../../shared/types';
+
 export const LOGICAL_WIDTH = 384;
 export const LOGICAL_HEIGHT = 240;
 
@@ -112,3 +114,17 @@ export const INTERLUDE_CALLS: Record<1 | 2, PhoneCallCard> = {
     nextHint: 'Tap or Space · Hiund (Season 3)',
   },
 };
+
+export function getInterludeCall(
+  season: 1 | 2,
+  character: RunnerCharacter,
+): PhoneCallCard {
+  if (season === 1) {
+    const parentLabel = character === 'dadi' ? 'Maa' : 'Papa';
+    return {
+      ...INTERLUDE_CALLS[1],
+      lineOne: `Is baar Holi pe pakka aayenge, ${parentLabel}...`,
+    };
+  }
+  return INTERLUDE_CALLS[2];
+}
