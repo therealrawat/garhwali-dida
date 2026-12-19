@@ -27,55 +27,82 @@ export const HubOverlay: React.FC<HubOverlayProps> = ({
         ((g.unlockKafals ?? 0) === 0 || saveState.unlockedGames.includes(g.id)),
     ) ?? playableGames[0];
 
+  const selectedCharacter = saveState.selectedCharacter ?? 'dida';
+  const isDadi = selectedCharacter === 'dadi';
+
   return (
     <div className="w-full h-full overflow-y-auto px-4 py-6 sm:px-6 sm:py-8 flex flex-col items-center">
       <div className="w-full max-w-2xl flex flex-col gap-6 pb-8">
-        {/* Product Header with Live Pixel Mascot & Character Toggle */}
-        <section className="flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-4 min-w-0">
-            <DidaPortrait
-              state="run"
-              character={saveState.selectedCharacter ?? 'dida'}
-              pixelSize={3}
-            />
+        {/* 16-bit Arcade Header with Live Pixel Mascot & Character Switcher */}
+        <section className="flex flex-col gap-5">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div className="flex items-center gap-3.5 sm:gap-4 min-w-0">
+              <span className="animate-kandi-idle hub-sprite-shadow inline-flex shrink-0">
+                <DidaPortrait
+                  state="run"
+                  character={selectedCharacter}
+                  pixelSize={3}
+                />
+              </span>
 
-            <div className="min-w-0">
-              <h1 className="text-xl sm:text-2xl font-medium tracking-tight text-[#EFE9DE]">
-                {(saveState.selectedCharacter ?? 'dida') === 'dadi'
-                  ? 'Garhwali Dadi'
-                  : 'Garhwali Dida'}
-              </h1>
-              <p className="text-sm sm:text-base text-[#ABA396] mt-1">
-                {playableGames.length === 4 ? 'Four' : playableGames.length} 16-bit Pahadi arcade games starring{' '}
-                {(saveState.selectedCharacter ?? 'dida') === 'dadi' ? 'Dadi' : 'Dida'}
-              </p>
+              <div className="min-w-0 flex flex-col items-start">
+                <h1 className="font-pixel hub-title-shadow text-[15px] sm:text-lg leading-snug text-[#FAF6EE]">
+                  {isDadi ? 'Garhwali Dadi' : 'Garhwali Dida'}
+                </h1>
+
+                {/* Thin Saffron Gold pixel accent underline */}
+                <svg
+                  viewBox="0 0 48 3"
+                  shapeRendering="crispEdges"
+                  className="w-28 sm:w-40 h-auto mt-1.5 block pixelated"
+                  aria-hidden="true"
+                >
+                  <rect x="0" y="1" width="40" height="1" fill="#D9A438" />
+                  <rect x="0" y="2" width="28" height="1" fill="#8C6219" />
+                  <rect x="42" y="1" width="2" height="1" fill="#D9A438" />
+                  <rect x="46" y="1" width="2" height="1" fill="#D9A438" opacity="0.55" />
+                </svg>
+
+                <p className="font-garhwali text-xs sm:text-[13px] leading-snug text-[#A8A29E] mt-2">
+                  {playableGames.length} 16-bit Pahadi arcade games · पहाड़ी आर्केड ({isDadi ? 'दादी' : 'दीदा'})
+                </p>
+              </div>
             </div>
+
+            {onSelectCharacter ? (
+              <div
+                className="hub-arcade-switch inline-flex items-center gap-0.5 p-0.5 self-start sm:self-center shrink-0"
+                role="group"
+                aria-label="Runner character"
+              >
+                {(['dida', 'dadi'] as const).map((char) => {
+                  const active = selectedCharacter === char;
+                  return (
+                    <button
+                      key={char}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => onSelectCharacter(char)}
+                      className={`font-pixel h-8 px-3 text-[10px] tracking-wide capitalize cursor-pointer transition-[background-color,color,transform] duration-100 ease-out active:translate-x-px active:translate-y-px focus-visible:outline-2 focus-visible:outline-[#D9A438] focus-visible:outline-offset-1 ${
+                        active
+                          ? 'hub-arcade-switch-active font-bold'
+                          : 'bg-transparent text-[#A8A29E] hover:text-[#FAF6EE]'
+                      }`}
+                    >
+                      {char}
+                    </button>
+                  );
+                })}
+              </div>
+            ) : null}
           </div>
 
-          {onSelectCharacter ? (
-            <div
-              className="inline-flex items-center rounded-lg bg-[#1D1B18] border border-[#EFE9DE]/12 p-1 shrink-0"
-              role="group"
-              aria-label="Runner character"
-            >
-              {(['dida', 'dadi'] as const).map((char) => {
-                const active = (saveState.selectedCharacter ?? 'dida') === char;
-                return (
-                  <button
-                    key={char}
-                    type="button"
-                    onClick={() => onSelectCharacter(char)}
-                    className={`ui-control h-8 px-3 rounded text-xs font-medium capitalize cursor-pointer ${active
-                      ? 'bg-[#EFE9DE] text-[#161513]'
-                      : 'text-[#ABA396] hover:text-[#EFE9DE]'
-                      }`}
-                  >
-                    {char}
-                  </button>
-                );
-              })}
-            </div>
-          ) : null}
+          {/* Full-width warm brass/stone dashed pixel divider */}
+          <div className="flex items-center gap-2 w-full" aria-hidden="true">
+            <span className="w-1 h-1 bg-[#D9A438]/75 shrink-0" />
+            <div className="hub-pixel-divider flex-1" />
+            <span className="w-1 h-1 bg-[#D9A438]/75 shrink-0" />
+          </div>
         </section>
 
         {/* Active Playable Trails */}

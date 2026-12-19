@@ -414,13 +414,348 @@ const FRAME_STUMBLE: string[] = [
 
 const DADI_PALETTE: Record<string, string> = {
   ...PALETTE,
-  T: '#1E6B47', // Forest-green Pahadi headscarf
-  G: '#2E8B57',
-  R: '#F4B41A',
-  V: '#9E2A2B', // Crimson-maroon woolen sadri
-  r: '#D97706',
-  P: '#5C3A28', // Warm woolen ghagra skirt tone
+  T: '#1B6B4A', // Deep forest-green Pahadi dathu / headscarf
+  G: '#2D8A62', // Headscarf fold highlight
+  g: '#134A33', // Headscarf shadow
+  R: '#F4B41A', // Gold odhni trim & ghagra border
+  V: '#9E2A2B', // Crimson-maroon woolen kurti/sadri
+  r: '#D97706', // Golden woven patti trim
+  P: '#7A241A', // Deep ghagra shade
+  D: '#A83226', // Flared Garhwali ghagra skirt
+  d: '#6E1E17', // Ghagra pleat shadow
+  N: '#F4B41A', // Tiny golden Pahadi nath (nose ring)
+  S: '#DCA16D',
+  s: '#C98359', // Subtle warm rosy cheek
+  F: '#E0243C', // Crimson bindi & kafal berries
 };
+
+/**
+ * Dedicated 16x20 pixel-art frames for Garhwali Dadi facing right:
+ * draped green-and-gold dathu headscarf (no flat topi), silver hair,
+ * red bindi, clean smiling face with tiny gold nath (no mustache),
+ * woven kandi basket with kafals, and a flared pleated ghagra skirt.
+ */
+const DADI_IDLE_A: string[] = [
+  '......OOOOO.....',
+  '.....OTGGGTO....',
+  '....OTTTTGRRO...',
+  '...OTgTTTHHRRO..',
+  '..OTgTOOHSSSSO..',
+  '..OTTOHSSFSSSO..',
+  '...OTOHSESESSO..',
+  '...OOTSSsSSSNO..',
+  '....OOSSSSsSO...',
+  '.OOO.OOOOOOO....',
+  'OLBLOVVVVKKVO...',
+  'OBFBOOVrVVKKO...',
+  'OBbBOVVVVVSSO...',
+  'OBBBOODDDDOO....',
+  '.OOOBODDDDDO....',
+  '...ODdDDDDdDO...',
+  '...ODDDDDDDDO...',
+  '...ORRRRRRRRO...',
+  '....OZZOOZZO....',
+  '....OOO..OOO....',
+];
+
+const DADI_IDLE_B: string[] = [
+  '................',
+  '......OOOOO.....',
+  '.....OTGGGTO....',
+  '....OTTTTGRRO...',
+  '...OTgTTTHHRRO..',
+  '..OTgTOOHSSSSO..',
+  '..OTTOHSSFSSSO..',
+  '...OTOHSESESSO..',
+  '...OOTSSsSSSNO..',
+  '....OOSSSSsSO...',
+  '.OOO.OOOOOOO....',
+  'OLBLOVVVVKKVO...',
+  'OBFBOOVrVVKKO...',
+  'OBbBOVVVVVSSO...',
+  'OBBBOODDDDOO....',
+  '.OOOBODDDDDO....',
+  '...ODdDDDDdDO...',
+  '...ODDDDDDDDO...',
+  '...ORRRRRRRRO...',
+  '....OZZOOZZO....',
+];
+
+const DADI_RUN_1: string[] = [
+  '......OOOOO.....',
+  '.....OTGGGTO....',
+  '....OTTTTGRRO...',
+  '...OTgTTTHHRRO..',
+  '..OTgTOOHSSSSO..',
+  '..OTTOHSSFSSSO..',
+  '...OTOHSESESSO..',
+  '...OOTSSsSSSNO..',
+  '....OOSSSSsSO...',
+  '.OOO.OOOOOOO....',
+  'OLBLOVVVKKKVO...',
+  'OBFBOOVrVVKKSO..',
+  'OBbBOVVVVVVOO...',
+  'OBBBOODDDDO.....',
+  '.OOOBODDDDDO....',
+  '...ODdDDDDdDO...',
+  '..ODDDDDDDDDDO..',
+  '..ORRRRRRRRRRO..',
+  '..OZZO....OZZO..',
+  '..OOO......OOO..',
+];
+
+const DADI_RUN_2: string[] = [
+  '................',
+  '......OOOOO.....',
+  '.....OTGGGTO....',
+  '....OTTTTGRRO...',
+  '...OTgTTTHHRRO..',
+  '..OTgTOOHSSSSO..',
+  '..OTTOHSSFSSSO..',
+  '...OTOHSESESSO..',
+  '...OOTSSsSSSNO..',
+  '....OOSSSSsSO...',
+  '.OOO.OOOOOOO....',
+  'OLBLOVVVVKKVO...',
+  'OBFBOOVrVVKKO...',
+  'OBbBOVVVVVSSO...',
+  'OBBBOODDDDOO....',
+  '.OOOBODDDDDO....',
+  '...ODdDDDDdDO...',
+  '...ODDDDDDDDO...',
+  '...ORRRRRRRRO...',
+  '....OZZOOZZO....',
+];
+
+const DADI_RUN_3: string[] = [
+  '......OOOOO.....',
+  '.....OTGGGTO....',
+  '....OTTTTGRRO...',
+  '...OTgTTTHHRRO..',
+  '..OTgTOOHSSSSO..',
+  '..OTTOHSSFSSSO..',
+  '...OTOHSESESSO..',
+  '...OOTSSsSSSNO..',
+  '....OOSSSSsSO...',
+  '.OOO.OOOOOOO....',
+  'OLBLOVVVVKKVO...',
+  'OBFBOKKVVVVVO...',
+  'OBbBOKKSSVVOO...',
+  'OBBBOODDDDO.....',
+  '.OOOBODDDDDO....',
+  '...ODdDDDDdDO...',
+  '...ODDDDDDDDO...',
+  '...ORRRRRRRRO...',
+  '...OZZO...OZZO..',
+  '...OOO.....OOO..',
+];
+
+const DADI_JUMP: string[] = [
+  '......OOOOO.....',
+  '.....OTGGGTO....',
+  '....OTTTTGRRO...',
+  '...OTgTTTHHRRO..',
+  '..OTgTOOHSSSSO..',
+  '..OTTOHSSFSSSO..',
+  '...OTOHSESESSO..',
+  '...OOTSSsSSSNO..',
+  '....OOSSSSsSO...',
+  '.OOO.OOOOOOO.OO.',
+  'OLBLOVVVVKKVOSSO',
+  'OBFBOOVrVVKKOOK.',
+  'OBbBOVVVVVVOO...',
+  'OBBBOODDDDO.....',
+  '.OOOBODDDDDO....',
+  '..ODdDDDDDDdO...',
+  '..ORRRRRRRRRRO..',
+  '...OZZO...OZZO..',
+  '...OOO.....OOO..',
+  '................',
+];
+
+const DADI_FALL: string[] = [
+  '.....OOOOO......',
+  '....OTGGGTO.....',
+  '...OTTTTGRRO....',
+  '..OTgTTTHHRRO...',
+  '.OTgTOOHSSSSO...',
+  '.OTTOHSSFSSSO...',
+  '..OTOHSESESSO...',
+  '..OOTSSsSSSNO...',
+  '...OOSSSSsSO....',
+  '.OOO.OOOOOOO....',
+  'OLBLOVVVVKKVO...',
+  'OBFBOOVrVVKKSSO.',
+  'OBbBOVVVVVVOO...',
+  'OBBBOODDDDO.....',
+  '.OOOBODDDDDO....',
+  '..ODdDDDDDDdO...',
+  '..ORRRRRRRRRRO..',
+  '....OZZOOZZO....',
+  '....OOO..OOO....',
+  '................',
+];
+
+const DADI_HURT: string[] = [
+  '.....OOOOO......',
+  '....OTGGGTO.....',
+  '...OTTTTGRRO....',
+  '..OTgTTTHHRRO...',
+  '.OTgTOOHSSSSO...',
+  '.OTTOHSSFSSSO...',
+  '..OTOHSRSESO....',
+  '..OOTSSsSSSNO...',
+  '...OOSSSSsSO....',
+  'OOO.OOOOOOO.....',
+  'LBLOVVVVKKVO....',
+  'BFBOOVrVVKKSO...',
+  'BbBOVVVVVVOO....',
+  'BBBOODDDDO......',
+  'OOOBODDDDDO.....',
+  '..ODdDDDDdDO....',
+  '..ORRRRRRRRO....',
+  '..OZZO..OZZO....',
+  '..OOO....OOO....',
+  '................',
+];
+
+const DADI_SKI_STRAIGHT: string[] = [
+  '......OOOOO.....',
+  '.....OTGGGTO....',
+  '....OTTTTGRRO...',
+  '...OTgTTTHHRRO..',
+  '..OTgTOOHSSSSO..',
+  '..OTTOHSSFSSSO..',
+  '...OTOHSESESSO..',
+  '...OOTSSsSSSNO..',
+  '....OOSSSSsSO...',
+  '..RRRROOOOOOO...',
+  '.RRLBLOVVVVKKO..',
+  'R.OBFBOOVrVVKKO.',
+  '..OBbBOVVVVVSSO.',
+  '..OBBBOODDDDOO..',
+  '...OOOBODDDDDO..',
+  '...ODdDDDDDDdO..',
+  '...ORRRRRRRRRO..',
+  '....OZZOOZZO....',
+  '..BBBBBBBBBBBB..',
+  '.bbbbbbbbbbbb...',
+];
+
+const DADI_SKI_LEFT: string[] = [
+  '.....OOOOO......',
+  '....OTGGGTO.....',
+  '...OTTTTGRRO....',
+  '..OTgTTTHHRRO...',
+  '.OTgTOOHSSSSO...',
+  '.OTTOHSSFSSSO...',
+  '..OTOHSESESSO...',
+  '..OOTSSsSSSNO...',
+  '...OOSSSSsSO....',
+  '...OOOOOOORRRR..',
+  '..OLBLOVVKKO.RR.',
+  '..OBFBOOVrVKO...',
+  '..OBbBOVVVSSO...',
+  '..OBBBOODDDDO...',
+  '...OOOBODDDDO...',
+  '..ODdDDDDDDdO...',
+  '..ORRRRRRRRRO...',
+  '..OZZOOZZO......',
+  'BBBBBBBBBBBB....',
+  'bbbbbbbbbbbb....',
+];
+
+const DADI_SKI_RIGHT: string[] = [
+  '.......OOOOO....',
+  '......OTGGGTO...',
+  '.....OTTTTGRRO..',
+  '....OTgTTTHHRRO.',
+  '...OTgTOOHSSSSO.',
+  '...OTTOHSSFSSSO.',
+  '....OTOHSESESSO.',
+  '....OOTSSsSSSNO.',
+  '.....OOSSSSsSO..',
+  '.RRRR.OOOOOOO...',
+  'RR.OLBLOVVVKKO..',
+  '...OBFBOOVrVVKO.',
+  '...OBbBOVVVVSSO.',
+  '...OBBBOODDDDO..',
+  '....OOOBODDDDO..',
+  '...ODdDDDDDDdO..',
+  '...ORRRRRRRRRO..',
+  '......OZZOOZZO..',
+  '....BBBBBBBBBBBB',
+  '....bbbbbbbbbbbb',
+];
+
+const DADI_SPRINT_1: string[] = [
+  '.......OOOOO....',
+  '......OTGGGTO...',
+  '.....OTTTTGRRO..',
+  '....OTgTTTHHRRO.',
+  '...OTgTOOHSSSSO.',
+  '...OTTOHSSFSSSO.',
+  '....OTOHSESESSO.',
+  '....OOTSSsSSSNO.',
+  '.....OOSSSSsSO..',
+  '.RRR..OOOOOOO...',
+  'OLBLOVVVVKKKVO..',
+  'OBFBOOVrVVKKSO..',
+  'OBbBOVVVVVVOO...',
+  'OBBBOODDDDO.....',
+  '.OOOBODDDDDO....',
+  '..ODdDDDDDDdO...',
+  '.ODDDDDDDDDDDO..',
+  '.ORRRRRRRRRRRO..',
+  '.OZZO.....OZZO..',
+  '.OOO.......OOO..',
+];
+
+const DADI_SPRINT_2: string[] = [
+  '................',
+  '.......OOOOO....',
+  '......OTGGGTO...',
+  '.....OTTTTGRRO..',
+  '....OTgTTTHHRRO.',
+  '...OTgTOOHSSSSO.',
+  '...OTTOHSSFSSSO.',
+  '....OTOHSESESSO.',
+  '....OOTSSsSSSNO.',
+  '.....OOSSSSsSO..',
+  'RRRR..OOOOOOO...',
+  'OLBLOVVVVKKVO...',
+  'OBFBOOKKVVVVO...',
+  'OBbBOOKKSSVVO...',
+  'OBBBOODDDDOO....',
+  '.OOOBODDDDDO....',
+  '...ODdDDDDdDO...',
+  '...ODDDDDDDDO...',
+  '...ORRRRRRRRO...',
+  '....OZZOOZZO....',
+];
+
+const DADI_STUMBLE: string[] = [
+  '................',
+  '....OOOOO.......',
+  '...OTGGGTO......',
+  '..OTTTTGRRO.....',
+  '.OTgTTTHHRRO....',
+  'OTgTOOHSSSSO....',
+  'OTTOHSSFSSSO....',
+  '.OTOHSESESSO....',
+  '.OOTSSsSSSNO....',
+  '..OOSSSSsSO.....',
+  '.OOO.OOOOOOO....',
+  'OLBLOVVVVKKVO...',
+  'OBFBOOVrVVKKSSO.',
+  'OBbBOVVVVVVOO...',
+  'OBBBOODDDDO.....',
+  '.OOOBODDDDDO....',
+  '..ODdDDDDdDO....',
+  '..ORRRRRRRRO....',
+  '..OZZO....OZZO..',
+  '..OOO......OOO..',
+];
 
 export interface DrawDidaOptions {
   x: number;
@@ -434,7 +769,42 @@ export interface DrawDidaOptions {
   character?: 'dida' | 'dadi';
 }
 
-function selectFrame(state: DidaAnimState, timeMs: number): string[] {
+function selectFrame(
+  state: DidaAnimState,
+  timeMs: number,
+  character: 'dida' | 'dadi',
+): string[] {
+  if (character === 'dadi') {
+    switch (state) {
+      case 'idle':
+        return Math.floor(timeMs / 420) % 2 === 0 ? DADI_IDLE_A : DADI_IDLE_B;
+      case 'run': {
+        const idx = Math.floor(timeMs / 95) % 4;
+        if (idx === 0) return DADI_RUN_1;
+        if (idx === 1 || idx === 3) return DADI_RUN_2;
+        return DADI_RUN_3;
+      }
+      case 'jump':
+      case 'climb-up':
+        return DADI_JUMP;
+      case 'fall':
+      case 'climb-fall':
+        return DADI_FALL;
+      case 'hurt':
+        return DADI_HURT;
+      case 'ski':
+        return DADI_SKI_STRAIGHT;
+      case 'ski-left':
+        return DADI_SKI_LEFT;
+      case 'ski-right':
+        return DADI_SKI_RIGHT;
+      case 'sprint':
+        return Math.floor(timeMs / 75) % 2 === 0 ? DADI_SPRINT_1 : DADI_SPRINT_2;
+      case 'stumble':
+        return DADI_STUMBLE;
+    }
+  }
+
   switch (state) {
     case 'idle':
       return Math.floor(timeMs / 420) % 2 === 0 ? FRAME_IDLE_A : FRAME_IDLE_B;
@@ -468,7 +838,7 @@ function selectFrame(state: DidaAnimState, timeMs: number): string[] {
 }
 
 /**
- * Renders the pixel-art Garhwali Dida mascot onto any 2D canvas.
+ * Renders the pixel-art Garhwali Dida (or Dadi) mascot onto any 2D canvas.
  * Coordinate (x, y) is the top-left corner of the sprite bounding box.
  */
 export function drawDida(ctx: CanvasRenderingContext2D, options: DrawDidaOptions): void {
@@ -484,7 +854,7 @@ export function drawDida(ctx: CanvasRenderingContext2D, options: DrawDidaOptions
   } = options;
 
   const activePalette = character === 'dadi' ? DADI_PALETTE : PALETTE;
-  const frame = selectFrame(state, timeMs);
+  const frame = selectFrame(state, timeMs, character);
   const startX = Math.round(x);
   const startY = Math.round(y);
 
