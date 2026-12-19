@@ -48,6 +48,12 @@ const PROGRESS_LABELS_BY_GAME: Record<string, ProgressLabels> = {
     late: 'लालटेन बालणु...',
     ready: 'घर संभाळा!',
   },
+  network: {
+    early: 'सिग्नल खोजणु...',
+    mid: 'छत का कोणा मा जाओ...',
+    late: 'कौवा बटी बचो...',
+    ready: 'नेटवर्क मिल गया!',
+  },
 };
 
 const DEFAULT_PROGRESS_LABELS: ProgressLabels = {

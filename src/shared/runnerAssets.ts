@@ -35,7 +35,7 @@ function stripWhiteBackgroundFromEdges(
     const b = data[idx4 + 2];
     const max = Math.max(r, g, b);
     const min = Math.min(r, g, b);
-    return r >= 232 && g >= 232 && b >= 232 && max - min <= 22;
+    return r >= 224 && g >= 224 && b >= 224 && max - min <= 22;
   };
 
   // Seed flood-fill from image borders and grid cell gutters so interior snow stays opaque
@@ -258,7 +258,9 @@ function getSheetMetadata(
   const autoStrip =
     stripWhiteBg ??
     (img.src.includes('sprites-terrain-biomes') ||
-      img.src.includes('sprites-temples'));
+      img.src.includes('sprites-temples') ||
+      img.src.includes('dida_network') ||
+      img.src.includes('dadi_network'));
   const meta = scanSheetBoxes(img, rows, cols, autoStrip);
   sheetMetaCache.set(img, meta);
   return meta;

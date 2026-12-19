@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { GameLoader } from './components/GameLoader';
+import { NetworkHudOverlay } from './games/network/NetworkHudOverlay';
 import { GAME_REGISTRY } from './games/registry';
 import { loadGameAssets } from './shared/assetLoader';
 import { sfx } from './shared/audio';
@@ -430,6 +431,7 @@ export const App: React.FC = () => {
               ref={canvasRef}
               className="w-full h-full pixelated block touch-none cursor-pointer"
             />
+            {activeGame?.id === 'network' ? <NetworkHudOverlay /> : null}
           </div>
 
           {/* Compact below-stage controls & telemetry */}
@@ -444,7 +446,8 @@ export const App: React.FC = () => {
               activeGame?.id === 'bhag-dida' ||
               activeGame?.id === 'khet-bacha' ||
               activeGame?.id === 'auli-downhill' ||
-              activeGame?.id === 'palayan' ? (
+              activeGame?.id === 'palayan' ||
+              activeGame?.id === 'network' ? (
                 <button
                   type="button"
                   onClick={() =>
@@ -463,7 +466,9 @@ export const App: React.FC = () => {
                   ? `Wave ${hud.distance ?? 1}`
                   : activeGame?.id === 'palayan'
                     ? `Season ${hud.distance ?? 1}/3`
-                    : `${hud.distance ?? 0} m`}
+                    : activeGame?.id === 'network'
+                      ? `${hud.distance ?? 0}%`
+                      : `${hud.distance ?? 0} m`}
               </span>
               <span>{hud.speedMultiplier ?? 1}x</span>
             </div>

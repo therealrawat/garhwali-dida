@@ -877,6 +877,47 @@ class RetroAudioEngine {
     this.playTone(587.33, 587.33, 0.09, 'sine', 0.045, 0);
     this.playTone(783.99, 783.99, 0.11, 'sine', 0.045, 0.1);
   }
+
+  public armRaise(): void {
+    // Subtle cloth rustle + crisp tiny phone screen wake beep
+    this.playNoise(0.045, 1150, 'bandpass', 0.025, 0);
+    this.playTone(440, 620, 0.055, 'triangle', 0.035, 0.01);
+  }
+
+  public signalPing(bars: number): void {
+    // Subtle ascending sonar/cell-tower lock ping scaled by bar count (1..3)
+    const freq = bars >= 3 ? 1046.5 : bars === 2 ? 783.99 : 523.25;
+    this.playTone(freq, freq * 1.02, 0.065, 'sine', bars >= 2 ? 0.045 : 0.028, 0);
+    if (bars >= 3) {
+      this.playTone(1318.51, 1318.51, 0.075, 'triangle', 0.035, 0.05);
+    }
+  }
+
+  public signalLost(): void {
+    // Quick descending two-tone cell drop beep
+    this.playTone(520, 390, 0.075, 'triangle', 0.048, 0);
+    this.playTone(340, 220, 0.095, 'triangle', 0.04, 0.07);
+  }
+
+  public crowWarning(): void {
+    // Distant mountain crow caw before swooping onto the terrace
+    this.playFilteredTone(590, 400, 0.11, 'sawtooth', 'bandpass', 1200, 820, 0.042, 0, 0.012, 2.2);
+    this.playFilteredTone(560, 370, 0.09, 'sawtooth', 'bandpass', 1100, 760, 0.034, 0.13, 0.01, 2.0);
+  }
+
+  public batteryLow(): void {
+    // Soft low-battery warning blip
+    this.playTone(392, 330, 0.07, 'square', 0.03, 0);
+    this.playTone(330, 261.63, 0.08, 'square', 0.028, 0.09);
+  }
+
+  public downloadComplete(): void {
+    // Uplifting 100% file-sent arpeggio
+    const notes = [523.25, 659.25, 783.99, 1046.5, 1318.51];
+    notes.forEach((freq, i) => {
+      this.playTone(freq, freq, 0.11, 'triangle', 0.068, i * 0.06);
+    });
+  }
 }
 
 export const sfx = new RetroAudioEngine();

@@ -3,7 +3,8 @@ export type AssetGameId =
   | 'kafal-runner'
   | 'bhag-dida'
   | 'auli-downhill'
-  | 'palayan';
+  | 'palayan'
+  | 'network';
 
 const DEFAULT_ASSET_BASE_URL =
   'https://pub-afda1530811e4b0dbb5c85f805a3eadc.r2.dev/assets';
@@ -43,6 +44,10 @@ export const ASSET_KEYS = {
   spritesAuli: 'auli-downhill/sprites-auli.webp',
   // Palayan
   spritesPalayan: 'palayan/sprites-palayan.webp',
+  // Net-Work
+  spritesNetwork: 'network/sprites-network.webp',
+  spritesDidaNetwork: 'network/dida_network.webp',
+  spritesDadiNetwork: 'network/dadi_network.webp',
 } as const;
 
 export const GAME_ASSET_MANIFESTS: Record<AssetGameId, readonly string[]> = {
@@ -81,6 +86,17 @@ export const GAME_ASSET_MANIFESTS: Record<AssetGameId, readonly string[]> = {
     ASSET_KEYS.spritesTemples,
     ASSET_KEYS.bgDayTrail,
     ASSET_KEYS.bgDuskTrail,
+    ASSET_KEYS.spritesTrailPlatforms,
+  ],
+  network: [
+    ASSET_KEYS.spritesNetwork,
+    ASSET_KEYS.spritesDidaNetwork,
+    ASSET_KEYS.spritesDadiNetwork,
+    ASSET_KEYS.bgDayTrail,
+    ASSET_KEYS.bgDuskTrail,
+    ASSET_KEYS.spritesDidaDadi,
+    ASSET_KEYS.spritesHouses,
+    ASSET_KEYS.spritesScenery,
     ASSET_KEYS.spritesTrailPlatforms,
   ],
 };
